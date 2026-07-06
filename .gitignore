@@ -5,6 +5,7 @@
 
 # Claude Code local state (may contain secrets)
 .claude/
+.ai_work_dir/
 
 # Node
 node_modules/
