@@ -57,6 +57,27 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-06 — EF Core 8 packages (not EF Core 10)
+**Decision:** Pin `Npgsql.EntityFrameworkCore.PostgreSQL` and `Microsoft.EntityFrameworkCore.Design` to `8.0.11`, even though the host SDK is .NET 10.
+**Reasoning:** The project targets `net8.0` and the backend Docker runtime image is `aspnet:8.0`. EF Core 10 assemblies would not load on the .NET 8 runtime. The .NET 10 SDK/`dotnet-ef` on the host can still build the net8.0 target and generate migrations against the EF 8 packages.
+**Module:** M0.2
+
+---
+
+## 2026-07-06 — Design-time DbContext factory
+**Decision:** Added `Data/DesignTimeDbContextFactory.cs` implementing `IDesignTimeDbContextFactory<ApplicationDbContext>`, with a localhost fallback connection string.
+**Reasoning:** `Program.cs` throws if `BACKEND_DB_CONNECTION` is unset, and that env var only exists inside Docker Compose — not in the host shell. Without the factory, `dotnet ef migrations add` run from the host would fail to construct the context. The factory lets EF tools build the context reliably regardless of shell env. Migrations are model-only, so the placeholder connection string is never used to connect.
+**Module:** M0.2
+
+---
+
+## 2026-07-06 — Connection string read from flat env key, not ConnectionStrings section
+**Decision:** Read the DB connection string via `builder.Configuration["BACKEND_DB_CONNECTION"]` and fail fast with `InvalidOperationException` if missing.
+**Reasoning:** The connection string is supplied as a single flat environment variable (`BACKEND_DB_CONNECTION`) from `.env`/compose, not under a `ConnectionStrings:` section, so `GetConnectionString()` would not find it. Fail-fast surfaces misconfiguration immediately at startup rather than on first DB call.
+**Module:** M0.2
+
+---
+
 <!--
 Future entries go here. Format:
 

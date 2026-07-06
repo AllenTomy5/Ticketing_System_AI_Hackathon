@@ -8,28 +8,29 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-06 (reconciliation pass against actual disk state)
-- **Current module:** M0.2 — EF Core setup and migrations infrastructure
-- **Overall progress:** 1 / 17 modules complete
-- **Last commit:** *(none — repo is not yet under git; see Known Issues)*
+- **Last updated:** 2026-07-06 (M0.2 complete)
+- **Current module:** M1.1 — User registration and password hashing
+- **Overall progress:** 2 / 17 modules complete
+- **Last commit:** *(pending — commit M0.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M0.2 — EF Core setup and migrations infrastructure
+Module: M1.1 — User registration and password hashing
 Started: <not yet started>
 Checklist:
-  [ ] Add NuGet packages: Microsoft.EntityFrameworkCore, Npgsql.EntityFrameworkCore.PostgreSQL, EF Core Design
-  [ ] ApplicationDbContext.cs created under Data/
-  [ ] DbContext registered in Program.cs with BACKEND_DB_CONNECTION connection string
-  [ ] Initial migration created (dotnet ef migrations add InitialCreate)
-  [ ] context.Database.MigrateAsync() called on startup in Program.cs
-  [ ] Fresh DB is schema-only (zero rows) — no seed data
-  [ ] /health still returns 200 after DB wiring
-Blockers / open questions: none
-Next concrete step: Add EF Core + Npgsql packages to TicketingSystem.Api.csproj, then create Data/ApplicationDbContext.cs
+  [ ] Add NuGet package: Isopoh.Cryptography.Argon2 (Argon2id hashing) — ask user before adding (per CLAUDE.md)
+  [ ] Models/User.cs entity (Id, Email unique, PasswordHash, IsEmailVerified=false, CreatedAt, ...)
+  [ ] Add DbSet<User> to ApplicationDbContext + unique index on Email
+  [ ] Migration for Users table (dotnet ef migrations add AddUsers)
+  [ ] DTOs/Auth/RegisterRequest + response DTOs
+  [ ] Services/AuthService.cs — Argon2id hash on register
+  [ ] Controllers/AuthController.cs — POST /api/auth/register
+  [ ] Register returns 201; duplicate email returns 409; password stored as Argon2id hash (never plaintext); new user IsEmailVerified=false
+Blockers / open questions: Confirm Isopoh.Cryptography.Argon2 package + version is acceptable
+Next concrete step: Confirm Argon2 package with user, then create Models/User.cs and add DbSet<User>
 ```
 
 ---
@@ -39,6 +40,7 @@ Next concrete step: Add EF Core + Npgsql packages to TicketingSystem.Api.csproj,
 | Module | Summary | Key files | Date |
 |---|---|---|---|
 | M0.1 | Repo scaffold + Docker Compose (4 services) + `/health` endpoint + CORS. Angular scaffolded with Material/CDK. | `docker-compose.yml`, `backend/Dockerfile`, `backend/TicketingSystem.Api/Program.cs`, `frontend/` scaffold | 2026-06-29 |
+| M0.2 | EF Core 8 + Npgsql wired to Postgres. Empty `InitialCreate` migration auto-applied on startup via `MigrateAsync()`. Verified: migration applied, `/health` 200, DB schema-only. | `Data/ApplicationDbContext.cs`, `Data/DesignTimeDbContextFactory.cs`, `Data/Migrations/*_InitialCreate.cs`, `Program.cs`, `TicketingSystem.Api.csproj` | 2026-07-06 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -60,8 +62,12 @@ Next concrete step: Add EF Core + Npgsql packages to TicketingSystem.Api.csproj,
 │   ├── Dockerfile                # multi-stage, .NET 8 SDK -> aspnet runtime, port 5000
 │   ├── TicketingSystem.slnx      # NOTE: .slnx, not .sln (see Deviations)
 │   └── TicketingSystem.Api/
-│       ├── TicketingSystem.Api.csproj   # net8.0 — NO EF/Npgsql packages yet
-│       ├── Program.cs            # CORS "AllowAngular" + MapGet /health
+│       ├── TicketingSystem.Api.csproj   # net8.0 + Npgsql.EFCore 8.0.11 + EFCore.Design 8.0.11
+│       ├── Program.cs            # DbContext + MigrateAsync on startup, CORS, MapGet /health
+│       ├── Data/
+│       │   ├── ApplicationDbContext.cs        # empty context (DbSets added per module)
+│       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
+│       │   └── Migrations/                    # InitialCreate (empty) + model snapshot
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK 22
@@ -73,13 +79,13 @@ Next concrete step: Add EF Core + Npgsql packages to TicketingSystem.Api.csproj,
         └── app/ (app.ts, app.config.ts, app.routes.ts [empty], app.html, app.scss, app.spec.ts)
 ```
 
-*Not yet created (all M0.2+): `backend/.../Data/`, `Models/`, `Controllers/`, `DTOs/`, `Services/`, `Middleware/`, migrations; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*
+*Not yet created (M1.1+): `backend/.../Models/`, `Controllers/`, `DTOs/`, `Services/`, `Middleware/`; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*
 
 ---
 
 ## Key Entities / Models Implemented
 
-- *(none yet — first entities come in M0.2/M1.1)*
+- *(none yet — `ApplicationDbContext` has no DbSets; first entity `User` comes in M1.1)*
 
 ---
 

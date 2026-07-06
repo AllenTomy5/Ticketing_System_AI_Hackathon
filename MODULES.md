@@ -30,7 +30,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] On container restart, migrations auto-apply — no manual `dotnet ef database update` required
   - [ ] A fresh database has zero rows in all tables
   - [ ] `/health` still returns 200 after DB connection is added
-- **Status:** [ ]
+- **Status:** [x]
 
 ---
 
