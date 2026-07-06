@@ -45,7 +45,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Duplicate email returns 409
   - [ ] Password is stored as Argon2id hash — never plaintext
   - [ ] New user has `IsEmailVerified = false`
-- **Status:** [ ]
+- **Status:** [x]
 
 ---
 

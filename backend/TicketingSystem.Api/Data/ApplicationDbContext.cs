@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using TicketingSystem.Api.Models;
 
 namespace TicketingSystem.Api.Data;
 
 /// <summary>
 /// EF Core database context for the ticketing system.
-/// Entity DbSets are added incrementally as models are introduced (M1.1 onward).
+/// Entity DbSets are added incrementally as models are introduced.
 /// </summary>
 public class ApplicationDbContext : DbContext
 {
@@ -13,6 +14,20 @@ public class ApplicationDbContext : DbContext
     {
     }
 
-    // DbSets are added per-module as entities are created:
-    //   M1.1 Users, M1.2 VerificationTokens, M2.1 Teams, M3.1 Epics, M4.1 Tickets, M5.1 Comments
+    public DbSet<User> Users => Set<User>();
+
+    // Added per module: M1.2 VerificationTokens, M2.1 Teams, M3.1 Epics, M4.1 Tickets, M5.1 Comments
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(u => u.Id);
+            entity.Property(u => u.Email).IsRequired().HasMaxLength(320);
+            entity.HasIndex(u => u.Email).IsUnique();
+            entity.Property(u => u.PasswordHash).IsRequired();
+        });
+    }
 }

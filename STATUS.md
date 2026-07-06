@@ -8,29 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-06 (M0.2 complete)
-- **Current module:** M1.1 — User registration and password hashing
-- **Overall progress:** 2 / 17 modules complete
-- **Last commit:** *(pending — commit M0.2 after this update)*
+- **Last updated:** 2026-07-06 (M1.1 complete)
+- **Current module:** M1.2 — Email verification flow
+- **Overall progress:** 3 / 17 modules complete
+- **Last commit:** *(pending — commit M1.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M1.1 — User registration and password hashing
+Module: M1.2 — Email verification flow
 Started: <not yet started>
 Checklist:
-  [ ] Add NuGet package: Isopoh.Cryptography.Argon2 (Argon2id hashing) — ask user before adding (per CLAUDE.md)
-  [ ] Models/User.cs entity (Id, Email unique, PasswordHash, IsEmailVerified=false, CreatedAt, ...)
-  [ ] Add DbSet<User> to ApplicationDbContext + unique index on Email
-  [ ] Migration for Users table (dotnet ef migrations add AddUsers)
-  [ ] DTOs/Auth/RegisterRequest + response DTOs
-  [ ] Services/AuthService.cs — Argon2id hash on register
-  [ ] Controllers/AuthController.cs — POST /api/auth/register
-  [ ] Register returns 201; duplicate email returns 409; password stored as Argon2id hash (never plaintext); new user IsEmailVerified=false
-Blockers / open questions: Confirm Isopoh.Cryptography.Argon2 package + version is acceptable
-Next concrete step: Confirm Argon2 package with user, then create Models/User.cs and add DbSet<User>
+  [ ] Models/VerificationToken.cs (Id, UserId FK, Token, ExpiresAt, IsUsed, CreatedAt) + DbSet + migration
+  [ ] Services/EmailService.cs — send via SMTP (Mailhog); config from SMTP_* env vars; link uses APP_BASE_URL
+  [ ] POST /api/auth/register also creates a token + sends verification email
+  [ ] GET /api/auth/verify-email?token=... validates (single-use, 24h expiry) and sets IsEmailVerified=true
+  [ ] POST /api/auth/resend-verification invalidates old tokens + sends a new one
+  [ ] Acceptance: email visible in Mailhog; verify link works; reused token -> 400; expired token -> 400; resend invalidates previous
+Blockers / open questions: Choose SMTP client (built-in System.Net.Mail.SmtpClient vs MailKit). MailKit is a new package -> ask user first per CLAUDE.md.
+Next concrete step: Decide SMTP client, then create VerificationToken model + EmailService
 ```
 
 ---
@@ -41,6 +39,7 @@ Next concrete step: Confirm Argon2 package with user, then create Models/User.cs
 |---|---|---|---|
 | M0.1 | Repo scaffold + Docker Compose (4 services) + `/health` endpoint + CORS. Angular scaffolded with Material/CDK. | `docker-compose.yml`, `backend/Dockerfile`, `backend/TicketingSystem.Api/Program.cs`, `frontend/` scaffold | 2026-06-29 |
 | M0.2 | EF Core 8 + Npgsql wired to Postgres. Empty `InitialCreate` migration auto-applied on startup via `MigrateAsync()`. Verified: migration applied, `/health` 200, DB schema-only. | `Data/ApplicationDbContext.cs`, `Data/DesignTimeDbContextFactory.cs`, `Data/Migrations/*_InitialCreate.cs`, `Program.cs`, `TicketingSystem.Api.csproj` | 2026-07-06 |
+| M1.1 | User registration with Argon2id (Isopoh). `User` entity + unique email index + `AddUsers` migration. `POST /api/auth/register`. Verified live: 201 / 409 duplicate (case-insensitive) / 400 invalid; hash is `$argon2id$...`; `IsEmailVerified=false`. | `Models/User.cs`, `Services/AuthService.cs` (+`IAuthService`), `Controllers/AuthController.cs`, `DTOs/Auth/*`, `Data/Migrations/*_AddUsers.cs` | 2026-07-06 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -65,9 +64,13 @@ Next concrete step: Confirm Argon2 package with user, then create Models/User.cs
 │       ├── TicketingSystem.Api.csproj   # net8.0 + Npgsql.EFCore 8.0.11 + EFCore.Design 8.0.11
 │       ├── Program.cs            # DbContext + MigrateAsync on startup, CORS, MapGet /health
 │       ├── Data/
-│       │   ├── ApplicationDbContext.cs        # empty context (DbSets added per module)
+│       │   ├── ApplicationDbContext.cs        # DbSet<User> + unique email index
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # InitialCreate (empty) + model snapshot
+│       │   └── Migrations/                    # InitialCreate (empty), AddUsers + snapshot
+│       ├── Models/User.cs
+│       ├── Services/{IAuthService,AuthService}.cs
+│       ├── Controllers/AuthController.cs
+│       ├── DTOs/Auth/{RegisterRequest,UserResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK 22
@@ -79,19 +82,20 @@ Next concrete step: Confirm Argon2 package with user, then create Models/User.cs
         └── app/ (app.ts, app.config.ts, app.routes.ts [empty], app.html, app.scss, app.spec.ts)
 ```
 
-*Not yet created (M1.1+): `backend/.../Models/`, `Controllers/`, `DTOs/`, `Services/`, `Middleware/`; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*
+*Not yet created (later modules): `backend/.../Middleware/`; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*
 
 ---
 
 ## Key Entities / Models Implemented
 
-- *(none yet — `ApplicationDbContext` has no DbSets; first entity `User` comes in M1.1)*
+- **User** (`Models/User.cs`): `Id` (Guid, PK), `Email` (string, unique index, normalized lowercase, max 320), `PasswordHash` (string, Argon2id), `IsEmailVerified` (bool, default false), `CreatedAt` (DateTime UTC).
 
 ---
 
 ## Implemented API Endpoints
 
 - `GET /health` → 200 `"healthy"`
+- `POST /api/auth/register` → 201 (UserResponse) · 409 duplicate email · 400 validation (invalid email / password < 8 chars)
 
 ---
 

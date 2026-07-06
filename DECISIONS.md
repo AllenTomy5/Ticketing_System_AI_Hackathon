@@ -78,6 +78,20 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-06 — User identity: Guid PK, normalized email, Argon2id defaults
+**Decision:** `User.Id` is a client-generated `Guid`. Email is stored trimmed + lowercased with a unique index (max length 320). Passwords hashed with Isopoh `Argon2.Hash(password)` (default HybridAddressing = Argon2id, m=65536, t=3, p=1). Registration also catches `DbUpdateException` and re-checks the email to convert a race-condition unique-violation into a clean 409.
+**Reasoning:** Guid avoids exposing sequential IDs and needs no DB round-trip. Normalizing email makes uniqueness case-insensitive (verified: `Alice@` vs `alice@` correctly collides). Isopoh defaults match OWASP Argon2id guidance. The catch handles the check-then-insert race without a DB-specific error-code dependency.
+**Module:** M1.1
+
+---
+
+## 2026-07-06 — IAuthService abstraction + RegisterResult type
+**Decision:** Introduced `IAuthService` (registered scoped) returning a `RegisterResult(bool Succeeded, User?)` record rather than throwing for the duplicate-email case.
+**Reasoning:** The interface eases the M7.2 unit tests; a result type keeps "email already taken" as an expected outcome (mapped to 409 in the controller) instead of control-flow-by-exception. Unexpected DB failures still throw.
+**Module:** M1.1
+
+---
+
 <!--
 Future entries go here. Format:
 

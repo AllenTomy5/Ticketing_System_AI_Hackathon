@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using TicketingSystem.Api.Data;
+using TicketingSystem.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 var connectionString = builder.Configuration["BACKEND_DB_CONNECTION"]
     ?? throw new InvalidOperationException(
