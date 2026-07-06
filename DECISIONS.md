@@ -1,0 +1,67 @@
+# DECISIONS.md — Implementation Decisions Log
+
+Append-only. One entry per decision made *during* implementation that isn't already covered in `CLAUDE.md`. Captures smaller calls (package choices, workarounds, naming conventions) so they aren't silently relitigated or forgotten later.
+
+Format: date, decision, brief reasoning, which module it came up in.
+
+---
+
+## Pre-build decisions (locked in during planning — 2026-06-29)
+
+### Cookie-based auth (not JWT)
+**Decision:** Use HttpOnly cookie sessions, not JWT bearer tokens.
+**Reasoning:** More secure by default (not accessible from JS), simpler to implement correctly for a learning project, no token refresh logic needed.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### Explicit CORS configuration (not nginx reverse proxy)
+**Decision:** Configure CORS on the .NET backend (`AllowCredentials`, explicit origin `http://localhost:4200`) rather than adding an nginx container to make services appear same-origin.
+**Reasoning:** Keeps the Docker Compose simpler and makes the CORS configuration explicit and educational.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### PostgreSQL over MySQL
+**Decision:** Use PostgreSQL 16.
+**Reasoning:** The requirements doc references PostgreSQL explicitly. Avoids any friction with evaluators.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### Mailhog for dev SMTP, env-var switchable
+**Decision:** Use `mailhog/mailhog` Docker image for local email testing. All SMTP config is environment-variable-driven so switching to `relay1.dataart.com` requires only `.env` changes.
+**Reasoning:** Avoids needing real SMTP credentials during development. Clean separation of dev/prod concerns.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### Argon2id for password hashing
+**Decision:** Use `Isopoh.Cryptography.Argon2` for Argon2id password hashing.
+**Reasoning:** Argon2id is the current OWASP-recommended password hashing algorithm. More appropriate than bcrypt for a new project.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### EF Core migrations auto-applied on startup
+**Decision:** Call `context.Database.MigrateAsync()` in `Program.cs` startup, not as a separate CLI step.
+**Reasoning:** Makes `docker compose up --build` fully self-contained — no manual migration step needed after container start.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+### `modified_at` field-compare logic on PUT /tickets
+**Decision:** The PUT endpoint must compare each field individually before deciding to update `ModifiedAt`. Saving with all identical values must not advance `ModifiedAt`.
+**Reasoning:** Explicit requirement from the spec. Prevents spurious timestamp updates from no-op saves.
+**Module:** Pre-M0.1 (planning)
+
+---
+
+<!--
+Future entries go here. Format:
+
+## YYYY-MM-DD — [Short title]
+**Decision:** [What was chosen]
+**Reasoning:** [Why, in 1–3 sentences]
+**Module:** M[X.Y]
+-->

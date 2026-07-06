@@ -1,0 +1,29 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Claude Code local state (may contain secrets)
+.claude/
+
+# Node
+node_modules/
+
+# .NET build output
+bin/
+obj/
+*.user
+
+# Angular
+frontend/dist/
+frontend/.angular/
+
+# IDE
+.vs/
+.vscode/
+*.suo
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
