@@ -1,0 +1,40 @@
+<mat-toolbar color="primary">
+  <button mat-button routerLink="/teams">← Teams</button>
+  <span>Epics</span>
+</mat-toolbar>
+
+<div class="content">
+  <div class="header-row">
+    <h2>Epics</h2>
+    <button mat-raised-button color="primary" (click)="openCreate()">New epic</button>
+  </div>
+
+  @if (loading()) {
+    <div class="state">
+      <mat-spinner diameter="40" />
+    </div>
+  } @else if (loadError()) {
+    <div class="state">
+      <p>Couldn't load epics.</p>
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </div>
+  } @else if (epics().length === 0) {
+    <mat-card class="state">
+      <p>No epics yet. Create your first epic for this team.</p>
+    </mat-card>
+  } @else {
+    <mat-card>
+      <mat-list>
+        @for (epic of epics(); track epic.id) {
+          <mat-list-item>
+            <span matListItemTitle>{{ epic.name }}</span>
+            <span matListItemMeta class="row-actions">
+              <button mat-button (click)="openEdit(epic)">Edit</button>
+              <button mat-button color="warn" (click)="confirmDelete(epic)">Delete</button>
+            </span>
+          </mat-list-item>
+        }
+      </mat-list>
+    </mat-card>
+  }
+</div>

@@ -8,25 +8,28 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M3.1 complete)
-- **Current module:** M3.2 — Epics Angular screens
-- **Overall progress:** 8 / 17 modules complete
-- **Last commit:** *(pending — commit M3.1 after this update)*
+- **Last updated:** 2026-07-07 (M3.2 complete — Phase 3 done)
+- **Current module:** M4.1 — Tickets API
+- **Overall progress:** 9 / 17 modules complete
+- **Last commit:** *(pending — commit M3.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M3.2 — Epics Angular screens
+Module: M4.1 — Tickets API
 Started: <not yet started>
 Checklist:
-  [ ] teams/ — make team rows navigable to a team's epics (route /teams/{teamId}/epics), or a team-detail view
-  [ ] epics/ — epic list (team-scoped), create/edit dialog, delete with confirm; 409 -> snackbar
-  [ ] epics service (GET/POST/PUT/DELETE under /api/teams/{teamId}/epics)
-  [ ] route(s) guarded by authGuard; teamId param plumbed through
-Blockers / open questions: Decide navigation model — add a route /teams/:teamId/epics reached from the teams list (recommended), reusing the dialog/confirm patterns from M2.2. No backend changes needed.
-Next concrete step: Add EpicsService + epics-list component + route /teams/:teamId/epics, link from teams-list rows.
+  [ ] Models/Ticket.cs (Id, TeamId FK, EpicId FK nullable, Title, Description, Type enum, State enum, ModifiedAt, CreatedAt) + DbSet + migration
+  [ ] 5-state workflow enum: Backlog -> Todo -> InProgress -> InReview -> Done
+  [ ] Controllers/TicketsController.cs [Authorize] — GET /api/tickets (filter teamId/epicId/state/type), GET {id}, POST, PUT, DELETE
+  [ ] PUT field-compare: identical values do NOT advance ModifiedAt; changed values DO
+  [ ] Epic-team constraint: ticket.epic must belong to ticket.team -> 400 if violated
+  [ ] Invalid state/type -> 400
+  [ ] ALSO complete deferred ticket delete-guards: Teams DELETE 409 if tickets exist; Epics DELETE 409 if tickets exist
+Blockers / open questions: Enum storage — store as string (readable in DB, robust to reordering) vs int. Lean: store as string via EF HasConversion<string>(). Ticket type values: define (e.g. Bug, Task, Story) — confirm set from requirements/plan.
+Next concrete step: Create Ticket entity + enums (string-converted) + migration; then TicketsController with field-compare + epic-team validation; then wire ticket delete-guards.
 ```
 
 ---
@@ -43,6 +46,7 @@ Next concrete step: Add EpicsService + epics-list component + route /teams/:team
 | M2.1 | Teams CRUD API ([Authorize], controller-direct). `Team` entity + unique name index + `AddTeams` migration. GET list/{id}, POST, PUT, DELETE. Verified live: 401 without cookie, 201/200/204/404, duplicate name→409. Delete epic/ticket guard stubbed (TODO for M3.1/M4.1). | `Models/Team.cs`, `Controllers/TeamsController.cs`, `DTOs/Teams/*`, `Data/Migrations/*_AddTeams.cs` | 2026-07-07 |
 | M2.2 | Angular frontend foundation + login + Teams UI. Standalone/signals, functional guard + credentials interceptor, Material 21. Login screen (401/403 handling), Teams list, create/edit dialog, confirm-delete, 409→snackbar. Aligned Material/CDK to v21, added @angular/animations, fixed Dockerfile. Verified: `ng build` clean, Dockerized SPA serves (200), APIs live-verified. Browser click-through not automated (no browser tool). | `frontend/src/app/{core,auth,teams,shared}/**`, `app.{config,routes,ts,html}`, `styles.scss`, `frontend/Dockerfile`, `frontend/package.json` | 2026-07-07 |
 | M3.1 | Epics API (team-scoped, [Authorize]). `Epic` entity, unique `(TeamId,Name)` index, FK Restrict, `AddEpics` migration. CRUD under `/api/teams/{teamId}/epics`. Wired Teams delete-guard for epics. Verified live: 401 no-cookie, 201/200/204/404, unknown team 404, dup name 409, team-delete-with-epic 409. Epic ticket-guard stubbed (M4.1). | `Models/Epic.cs`, `Controllers/EpicsController.cs`, `DTOs/Epics/*`, `TeamsController.cs` (guard), `Data/Migrations/*_AddEpics.cs` | 2026-07-07 |
+| M3.2 | Epics Angular screens. `EpicsService` + epics-list at `/teams/:teamId/epics`, reached via "Epics" button on team rows. Create/edit dialog, confirm-delete, 409→snackbar (reuses M2.2 patterns). Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/epics/**`, `app.routes.ts`, `teams-list.{ts,html}` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -96,8 +100,13 @@ Next concrete step: Add EpicsService + epics-list component + route /teams/:team
             ├── teams/
             │   ├── models/team.model.ts
             │   ├── services/teams.service.ts
-            │   ├── teams-list/teams-list.{ts,html,scss}
+            │   ├── teams-list/teams-list.{ts,html,scss} # rows link to /teams/:id/epics
             │   └── team-dialog/team-dialog.ts          # create/edit dialog (inline template)
+            ├── epics/
+            │   ├── models/epic.model.ts
+            │   ├── services/epics.service.ts           # team-scoped CRUD
+            │   ├── epics-list/epics-list.{ts,html,scss} # route /teams/:teamId/epics
+            │   └── epic-dialog/epic-dialog.ts
             └── shared/confirm-dialog/confirm-dialog.ts # generic delete confirm
 ```
 

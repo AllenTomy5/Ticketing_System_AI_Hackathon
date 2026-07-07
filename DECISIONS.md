@@ -155,6 +155,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Epics UI: nested route reached from team rows
+**Decision:** Epics screen lives at route `/teams/:teamId/epics`, reached via an "Epics" button on each team row in the teams list. Reuses the M2.2 patterns (Material list, create/edit dialog, shared confirm-dialog, 409→snackbar). `teamId` read from the route param and passed to the team-scoped `EpicsService`.
+**Reasoning:** Mirrors the backend's team-scoped routes and keeps navigation obvious without a separate team-detail page. No backend changes needed for M3.2.
+**Module:** M3.2
+
+---
+
 <!--
 Future entries go here. Format:
 

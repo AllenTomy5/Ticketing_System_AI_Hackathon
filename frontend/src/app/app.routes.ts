@@ -11,6 +11,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./teams/teams-list/teams-list').then((m) => m.TeamsListComponent),
   },
+  {
+    path: 'teams/:teamId/epics',
+    canActivate: [authGuard],
+    loadComponent: () => import('./epics/epics-list/epics-list').then((m) => m.EpicsListComponent),
+  },
   { path: '', pathMatch: 'full', redirectTo: 'teams' },
   { path: '**', redirectTo: 'teams' },
 ];

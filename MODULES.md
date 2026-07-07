@@ -129,7 +129,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Epic list shows only epics for the selected team
   - [ ] Create/edit/delete work correctly
   - [ ] 409 on delete displays a readable error
-- **Status:** [ ]
+- **Status:** [x] *(build clean + Dockerized SPA serves; browser click-through not automated — no browser tool)*
 
 ---
 
