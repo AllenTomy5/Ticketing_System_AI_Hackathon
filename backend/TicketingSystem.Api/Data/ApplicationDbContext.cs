@@ -17,8 +17,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
     public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Epic> Epics => Set<Epic>();
 
-    // Added per module: M3.1 Epics, M4.1 Tickets, M5.1 Comments
+    // Added per module: M4.1 Tickets, M5.1 Comments
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +49,18 @@ public class ApplicationDbContext : DbContext
             entity.HasKey(t => t.Id);
             entity.Property(t => t.Name).IsRequired().HasMaxLength(100);
             entity.HasIndex(t => t.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<Epic>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            // Name unique within a team (not globally).
+            entity.HasIndex(e => new { e.TeamId, e.Name }).IsUnique();
+            entity.HasOne(e => e.Team)
+                  .WithMany()
+                  .HasForeignKey(e => e.TeamId)
+                  .OnDelete(DeleteBehavior.Restrict); // 409 guard enforced in controller
         });
     }
 }

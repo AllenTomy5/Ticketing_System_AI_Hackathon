@@ -148,6 +148,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Epics: team-scoped routes, name unique within team, FK Restrict
+**Decision:** Epics live under `/api/teams/{teamId}/epics` (team-scoped). Name is unique per team via a composite unique index `(TeamId, Name)`, not globally. Epic→Team FK uses `DeleteBehavior.Restrict` with the 409 guard enforced in the controller (consistent with CLAUDE.md cascade rules). Also completed the M2.1 Teams DELETE guard: a team with epics now returns 409. Ticket-guards (Epic delete, Team delete) remain stubbed until M4.1.
+**Reasoning:** Team-scoping matches the spec (can't read another team's epics via the wrong route → 404 on missing team, and GET-by-id requires matching teamId). Per-team name uniqueness lets two teams both have an "Onboarding" epic. Restrict + controller guard gives a clean 409 rather than a DB cascade.
+**Module:** M3.1
+
+---
+
 <!--
 Future entries go here. Format:
 

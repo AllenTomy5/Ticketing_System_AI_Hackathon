@@ -110,12 +110,15 @@ public class TeamsController : ControllerBase
             return NotFound();
         }
 
-        // TODO (M3.1 / M4.1): block deletion with 409 when epics or tickets
-        // reference this team. Those tables do not exist yet, so there is
-        // nothing to guard against here. Wire this up when Epics/Tickets land:
-        //   if (await _db.Epics.AnyAsync(e => e.TeamId == id, ct) ||
-        //       await _db.Tickets.AnyAsync(t => t.TeamId == id, ct))
-        //       return Conflict(new { message = "Team has epics or tickets and cannot be deleted." });
+        // Block deletion while epics reference this team (M3.1).
+        if (await _db.Epics.AnyAsync(e => e.TeamId == id, ct))
+        {
+            return Conflict(new { message = "Team has epics and cannot be deleted." });
+        }
+
+        // TODO (M4.1): also block when tickets reference this team, once Tickets exists:
+        //   if (await _db.Tickets.AnyAsync(t => t.TeamId == id, ct))
+        //       return Conflict(new { message = "Team has tickets and cannot be deleted." });
 
         _db.Teams.Remove(team);
         await _db.SaveChangesAsync(ct);

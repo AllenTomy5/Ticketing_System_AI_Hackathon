@@ -8,28 +8,25 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M2.2 complete)
-- **Current module:** M3.1 — Epics API
-- **Overall progress:** 7 / 17 modules complete
-- **Last commit:** *(pending — commit M2.2 after this update)*
+- **Last updated:** 2026-07-07 (M3.1 complete)
+- **Current module:** M3.2 — Epics Angular screens
+- **Overall progress:** 8 / 17 modules complete
+- **Last commit:** *(pending — commit M3.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M3.1 — Epics API
+Module: M3.2 — Epics Angular screens
 Started: <not yet started>
 Checklist:
-  [ ] Models/Epic.cs (Id, TeamId FK, Name, CreatedAt) + DbSet + migration; name unique WITHIN a team
-  [ ] Controllers/EpicsController.cs [Authorize] — team-scoped routes: GET /api/teams/{teamId}/epics, POST, PUT, DELETE
-  [ ] DTOs/Epics/
-  [ ] Epics scoped to team (can't GET another team's epics via wrong route); 404 if team missing
-  [ ] DELETE blocked 409 if epic has tickets (Tickets table doesn't exist until M4.1 -> stub TODO, same pattern as Teams)
-  [ ] Epic name unique within a team -> duplicate 409
-  [ ] ALSO: complete the M2.1 Teams DELETE guard for epics now that Epics exist (block 409 if team has epics)
-Blockers / open questions: none — pattern established by Teams (M2.1). Ticket portion of guards stays stubbed until M4.1.
-Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) + migration, then EpicsController; then wire Teams delete-guard for epics.
+  [ ] teams/ — make team rows navigable to a team's epics (route /teams/{teamId}/epics), or a team-detail view
+  [ ] epics/ — epic list (team-scoped), create/edit dialog, delete with confirm; 409 -> snackbar
+  [ ] epics service (GET/POST/PUT/DELETE under /api/teams/{teamId}/epics)
+  [ ] route(s) guarded by authGuard; teamId param plumbed through
+Blockers / open questions: Decide navigation model — add a route /teams/:teamId/epics reached from the teams list (recommended), reusing the dialog/confirm patterns from M2.2. No backend changes needed.
+Next concrete step: Add EpicsService + epics-list component + route /teams/:teamId/epics, link from teams-list rows.
 ```
 
 ---
@@ -45,6 +42,7 @@ Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) 
 | M1.3 | Cookie session auth (built-in `AddCookie`, `ts_session`, HttpOnly/Lax, 401/403 not redirects). `POST login` (Argon2.Verify), `POST logout`, `GET me` ([Authorize]). Verified live: verified→200+cookie, unverified→403, wrong pw / unknown→401, logout→stale cookie 401, me 200/401. | `Program.cs` (auth), `AuthController.cs`, `AuthService.cs` (LoginAsync, GetByIdAsync), `DTOs/Auth/LoginRequest.cs` | 2026-07-07 |
 | M2.1 | Teams CRUD API ([Authorize], controller-direct). `Team` entity + unique name index + `AddTeams` migration. GET list/{id}, POST, PUT, DELETE. Verified live: 401 without cookie, 201/200/204/404, duplicate name→409. Delete epic/ticket guard stubbed (TODO for M3.1/M4.1). | `Models/Team.cs`, `Controllers/TeamsController.cs`, `DTOs/Teams/*`, `Data/Migrations/*_AddTeams.cs` | 2026-07-07 |
 | M2.2 | Angular frontend foundation + login + Teams UI. Standalone/signals, functional guard + credentials interceptor, Material 21. Login screen (401/403 handling), Teams list, create/edit dialog, confirm-delete, 409→snackbar. Aligned Material/CDK to v21, added @angular/animations, fixed Dockerfile. Verified: `ng build` clean, Dockerized SPA serves (200), APIs live-verified. Browser click-through not automated (no browser tool). | `frontend/src/app/{core,auth,teams,shared}/**`, `app.{config,routes,ts,html}`, `styles.scss`, `frontend/Dockerfile`, `frontend/package.json` | 2026-07-07 |
+| M3.1 | Epics API (team-scoped, [Authorize]). `Epic` entity, unique `(TeamId,Name)` index, FK Restrict, `AddEpics` migration. CRUD under `/api/teams/{teamId}/epics`. Wired Teams delete-guard for epics. Verified live: 401 no-cookie, 201/200/204/404, unknown team 404, dup name 409, team-delete-with-epic 409. Epic ticket-guard stubbed (M4.1). | `Models/Epic.cs`, `Controllers/EpicsController.cs`, `DTOs/Epics/*`, `TeamsController.cs` (guard), `Data/Migrations/*_AddEpics.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -71,13 +69,14 @@ Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) 
 │       ├── Data/
 │       │   ├── ApplicationDbContext.cs        # DbSets: User, VerificationToken, Team + config
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens, AddTeams + snapshot
-│       ├── Models/{User,VerificationToken,Team}.cs
+│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens, AddTeams, AddEpics + snapshot
+│       ├── Models/{User,VerificationToken,Team,Epic}.cs
 │       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
 │       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
-│       ├── Controllers/{AuthController,TeamsController}.cs
+│       ├── Controllers/{AuthController,TeamsController,EpicsController}.cs
 │       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
 │       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
+│       ├── DTOs/Epics/{CreateEpicRequest,UpdateEpicRequest,EpicResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK/animations 21 (aligned)
@@ -111,6 +110,7 @@ Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) 
 - **User** (`Models/User.cs`): `Id` (Guid, PK), `Email` (string, unique index, normalized lowercase, max 320), `PasswordHash` (string, Argon2id), `IsEmailVerified` (bool, default false), `CreatedAt` (DateTime UTC).
 - **VerificationToken** (`Models/VerificationToken.cs`): `Id` (Guid, PK), `UserId` (Guid, FK→User, cascade), `Token` (string, unique index, hex, max 128), `ExpiresAt` (DateTime UTC), `IsUsed` (bool), `CreatedAt` (DateTime UTC). Single-use, 24h lifetime.
 - **Team** (`Models/Team.cs`): `Id` (Guid, PK), `Name` (string, unique index, trimmed, max 100), `CreatedAt` (DateTime UTC).
+- **Epic** (`Models/Epic.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `Name` (string, max 100, unique per `(TeamId,Name)`), `CreatedAt` (DateTime UTC).
 
 ---
 
@@ -127,7 +127,12 @@ Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) 
   - `GET /api/teams` → 200 (list) · `GET /api/teams/{id}` → 200 · 404
   - `POST /api/teams` → 201 · 409 duplicate name
   - `PUT /api/teams/{id}` → 200 · 404 · 409 duplicate name
-  - `DELETE /api/teams/{id}` → 204 · 404 (epic/ticket 409 guard TODO — M3.1/M4.1)
+  - `DELETE /api/teams/{id}` → 204 · 404 · **409 if team has epics** (ticket-guard still TODO — M4.1)
+- **Epics** (all `[Authorize]`, team-scoped, 401 without cookie):
+  - `GET /api/teams/{teamId}/epics` → 200 · 404 (unknown team) · `GET .../{id}` → 200 · 404
+  - `POST /api/teams/{teamId}/epics` → 201 · 404 (unknown team) · 409 duplicate name-in-team
+  - `PUT /api/teams/{teamId}/epics/{id}` → 200 · 404 · 409 duplicate
+  - `DELETE /api/teams/{teamId}/epics/{id}` → 204 · 404 (ticket 409 guard TODO — M4.1)
 
 ---
 
@@ -143,7 +148,7 @@ Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) 
 
 - **`frontend/src/app/app.spec.ts`** still tests the old scaffold `App` (title signal we removed) — will fail under `ng test`. Fix/replace during M7.2 (automated tests).
 - **Frontend UI not verified in a real browser** — no browser-automation tool available this session. M2.2 verified via `ng build` + Dockerized serve + live API checks. Recommend a manual click-through (login → teams CRUD) at some point.
-- **Deferred delete-guards:** Teams DELETE epic-guard (do in M3.1), Teams/Epics DELETE ticket-guard (do in M4.1).
+- **Deferred delete-guards (ticket portion):** Teams DELETE and Epics DELETE must also block (409) when *tickets* reference them — wire up in M4.1 once the Tickets table exists. (Teams→epics guard done in M3.1.)
 
 *Resolved 2026-07-06: git initialized; legacy `agent.md` deleted (STATUS.md is now sole source of truth); empty `files/` folder and stale `files.zip` removed; `.gitignore` hardened to exclude `.env.local`/`.env.*.local`/`.claude/`.*
 

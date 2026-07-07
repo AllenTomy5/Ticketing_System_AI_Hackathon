@@ -117,7 +117,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Epics are scoped to their team (can't GET epics from another team's route)
   - [ ] DELETE with existing tickets returns 409
   - [ ] Epic name unique within a team — duplicate returns 409
-- **Status:** [ ]
+- **Status:** [x] *(ticket delete-guard stubbed — completes in M4.1; Teams→epics delete-guard now wired)*
 
 ---
 

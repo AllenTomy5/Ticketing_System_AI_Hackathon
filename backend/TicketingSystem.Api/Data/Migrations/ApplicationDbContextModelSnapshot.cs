@@ -22,6 +22,31 @@ namespace TicketingSystem.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TicketingSystem.Api.Models.Epic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeamId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Epics");
+                });
+
             modelBuilder.Entity("TicketingSystem.Api.Models.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -104,6 +129,17 @@ namespace TicketingSystem.Api.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("VerificationTokens");
+                });
+
+            modelBuilder.Entity("TicketingSystem.Api.Models.Epic", b =>
+                {
+                    b.HasOne("TicketingSystem.Api.Models.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Team");
                 });
 
             modelBuilder.Entity("TicketingSystem.Api.Models.VerificationToken", b =>
