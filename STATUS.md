@@ -11,7 +11,7 @@
 - **Last updated:** 2026-07-07 (M5.1 complete)
 - **Current module:** M5.2 — Comments Angular component
 - **Overall progress:** 12 / 17 modules complete
-- **Last commit:** *(pending — commit M5.1 after this update)*
+- **Last commit:** `fb6d120` — M5.1: Comments API (immutable)
 
 ---
 
