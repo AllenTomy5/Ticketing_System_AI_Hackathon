@@ -8,25 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M7.1 complete)
-- **Current module:** M7.2 — Automated tests
-- **Overall progress:** 16 / 18 modules complete *(plan total corrected 17→18; critical path lists 18)*
-- **Last commit:** *(pending — commit M7.1 after this update)*
+- **Last updated:** 2026-07-07 (M7.3 complete — 🎉 ALL 18 MODULES DONE)
+- **Current module:** — (build plan complete; maintenance/polish only)
+- **Overall progress:** 18 / 18 modules complete
+- **Last commit:** *(pending — commit M7.3 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M7.2 — Automated tests
-Started: 2026-07-07 (DONE — see below; leaving here until M7.3 doc updated)
-Checklist:
-  [x] Backend test project TicketingSystem.Tests (xUnit + EFCore.InMemory), added to solution
-  [x] Test: epic-team constraint -> 400 (ticket with epic from another team)
-  [x] Test: ModifiedAt field-compare (identical PUT no-op; changed PUT advances)
-  [x] Angular LoginComponent test: 401 -> "Invalid email or password." (+ 403 case)
-  [x] Fixed stale app.spec.ts; `dotnet test` (3 pass) and `ng test` (3 pass) both green
-Next concrete step: M7.3 — write the final README (quick start, env vars, SMTP switch, run tests, architecture).
+BUILD PLAN COMPLETE — all 18 modules done (M0.1 → M7.3).
+
+The app is feature-complete: auth (register/verify/login/logout), Teams,
+Epics, Tickets (+ 5-state workflow, epic-team constraint, ModifiedAt rule),
+immutable Comments, and the Kanban board with CDK drag-and-drop. Dark
+blue-purple theme. Backend + frontend tests green.
+
+Possible follow-ups (not in the original plan):
+  - Real in-browser E2E pass (no browser tool was available during the build)
+  - More test coverage (currently the required-minimum tests)
+  - Password reset, ticket assignees, pagination, etc. (were out of scope)
 ```
 
 ---
@@ -53,6 +55,7 @@ Next concrete step: M7.3 — write the final README (quick start, env vars, SMTP
 | Auth-UI | Register (`/register`) + verify-email (`/verify-email?token=`) screens completing the browser signup flow; login cross-links. `AuthService.register/verifyEmail/resendVerification`. | `frontend/src/app/auth/{register,verify-email}/**`, `login.*`, `auth.service.ts` | 2026-07-07 |
 | M7.1 | Polish: `NotFoundComponent` + wildcard route (real 404). Other states (loading/empty/error, in-flight disabling, snackbars) already present from M2.2+. | `frontend/src/app/shared/not-found/not-found.ts`, `app.routes.ts` | 2026-07-07 |
 | M7.2 | Automated tests. Backend `TicketingSystem.Tests` (xUnit + EFCore.InMemory): epic-team→400, ModifiedAt field-compare (no-op + advance) — **3 pass**. Frontend: `LoginComponent` 401/403 error display + fixed `app.spec.ts` — **3 pass**. `dotnet test` and `ng test` both green. | `backend/TicketingSystem.Tests/*`, `TicketingSystem.slnx`, `frontend/.../login.spec.ts`, `app.spec.ts` | 2026-07-07 |
+| M7.3 | Final README: quick start, first-use (register→Mailpit→verify→login), env var table, SMTP switch to relay1 (no-auth for @dataart.com), test commands, API overview, project structure. | `README.md` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 

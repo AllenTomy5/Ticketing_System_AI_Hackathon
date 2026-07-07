@@ -255,7 +255,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] A developer with no prior context can run the app from the README alone
   - [ ] SMTP switching instructions are clear and require only `.env` changes
   - [ ] Test run commands are documented
-- **Status:** [ ]
+- **Status:** [x] *(full README: quick start, first-use flow, env var table, SMTP switch, test commands, API overview, structure)*
 
 ---
 
