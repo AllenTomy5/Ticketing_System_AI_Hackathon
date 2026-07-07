@@ -11,7 +11,7 @@
 - **Last updated:** 2026-07-07 (M7.3 complete — 🎉 ALL 18 MODULES DONE)
 - **Current module:** — (build plan complete; maintenance/polish only)
 - **Overall progress:** 18 / 18 modules complete
-- **Last commit:** *(pending — commit M7.3 after this update)*
+- **Last commit:** `8c31a18` — M7.3: Final README
 
 ---
 
