@@ -36,6 +36,11 @@ export class TicketsService {
     return this.http.put<Ticket>(`${this.base}/${id}`, payload);
   }
 
+  /** Fast state-only update for the Kanban board's drag-and-drop. */
+  patchState(id: string, state: string): Observable<Ticket> {
+    return this.http.patch<Ticket>(`${this.base}/${id}/state`, { state });
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }

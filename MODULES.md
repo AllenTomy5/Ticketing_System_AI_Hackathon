@@ -213,7 +213,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Dragging a card to a new column persists the state change via PATCH
   - [ ] On API failure, card snaps back and an error message is shown
   - [ ] Filters (type, epic, title) narrow visible cards without reloading the board
-- **Status:** [ ]
+- **Status:** [x] *(5-column CDK board, optimistic move + PATCH with snap-back, client-side filters. Build clean + serves; drag-drop not exercised in a real browser — no browser tool.)*
 
 ---
 

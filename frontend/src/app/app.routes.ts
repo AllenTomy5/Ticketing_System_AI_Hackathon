@@ -17,6 +17,11 @@ export const routes: Routes = [
     loadComponent: () => import('./epics/epics-list/epics-list').then((m) => m.EpicsListComponent),
   },
   {
+    path: 'teams/:teamId/board',
+    canActivate: [authGuard],
+    loadComponent: () => import('./board/board').then((m) => m.BoardComponent),
+  },
+  {
     path: 'teams/:teamId/tickets',
     canActivate: [authGuard],
     loadComponent: () =>

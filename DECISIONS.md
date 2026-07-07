@@ -197,6 +197,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Kanban board: signal state + CDK group, optimistic PATCH w/ snap-back
+**Decision:** `BoardComponent` at `/teams/:teamId/board` holds all tickets in one signal; columns are derived via `ticketsFor(state)` over a computed filtered list. Columns are connected with `cdkDropListGroup` (auto-connect). On drop, the moved ticket + target state come from the drop event; the state is updated **optimistically** in the signal, then `PATCH /api/tickets/{id}/state` is called — on error the state is reverted (snap-back) and a snackbar shown. Same-column drops are ignored. Filters (type/epic/title) are pure client-side over the signal. Card title links to the ticket detail. Added a "Board" button on team rows.
+**Reasoning:** Deriving columns from one signal keeps DnD + filters consistent without juggling per-column arrays or `transferArrayItem` (which wouldn't map back through filters). Optimistic update gives instant feedback; revert-on-error keeps UI truthful. No reorder persistence needed (order isn't a domain concept).
+**Module:** M6.2
+
+---
+
 <!--
 Future entries go here. Format:
 
