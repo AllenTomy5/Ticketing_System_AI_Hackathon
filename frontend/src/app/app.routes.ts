@@ -16,6 +16,22 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./epics/epics-list/epics-list').then((m) => m.EpicsListComponent),
   },
+  {
+    path: 'teams/:teamId/tickets',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./tickets/tickets-list/tickets-list').then((m) => m.TicketsListComponent),
+  },
+  {
+    path: 'teams/:teamId/tickets/new',
+    canActivate: [authGuard],
+    loadComponent: () => import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
+  },
+  {
+    path: 'teams/:teamId/tickets/:ticketId',
+    canActivate: [authGuard],
+    loadComponent: () => import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
+  },
   { path: '', pathMatch: 'full', redirectTo: 'teams' },
   { path: '**', redirectTo: 'teams' },
 ];

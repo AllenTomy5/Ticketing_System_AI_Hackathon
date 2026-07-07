@@ -159,7 +159,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Editing and saving updates the ticket
   - [ ] Changing the team clears the epic dropdown
   - [ ] Unsupported state transitions are not offered in the UI
-- **Status:** [ ]
+- **Status:** [x] *(added a team-scoped tickets list as the entry point; state selector offers only the 5 valid states. Build clean + serves; browser click-through not automated.)*
 
 ---
 

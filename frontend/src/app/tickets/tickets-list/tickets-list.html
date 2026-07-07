@@ -1,0 +1,42 @@
+<mat-toolbar color="primary">
+  <button mat-button routerLink="/teams">← Teams</button>
+  <span>Tickets</span>
+</mat-toolbar>
+
+<div class="content">
+  <div class="header-row">
+    <h2>Tickets</h2>
+    <button mat-raised-button color="primary" [routerLink]="['/teams', teamId, 'tickets', 'new']">
+      New ticket
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="state"><mat-spinner diameter="40" /></div>
+  } @else if (loadError()) {
+    <div class="state">
+      <p>Couldn't load tickets.</p>
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </div>
+  } @else if (tickets().length === 0) {
+    <mat-card class="state">
+      <p>No tickets yet. Create your first ticket for this team.</p>
+    </mat-card>
+  } @else {
+    <mat-card>
+      <mat-list>
+        @for (ticket of tickets(); track ticket.id) {
+          <mat-list-item [routerLink]="['/teams', teamId, 'tickets', ticket.id]" class="ticket-row">
+            <span matListItemTitle>{{ ticket.title }}</span>
+            <span matListItemLine class="badges">
+              <mat-chip-set>
+                <mat-chip disableRipple>{{ ticket.type }}</mat-chip>
+                <mat-chip disableRipple>{{ ticket.state }}</mat-chip>
+              </mat-chip-set>
+            </span>
+          </mat-list-item>
+        }
+      </mat-list>
+    </mat-card>
+  }
+</div>

@@ -31,6 +31,7 @@
             <span matListItemTitle>{{ team.name }}</span>
             <span matListItemMeta class="row-actions">
               <button mat-button [routerLink]="['/teams', team.id, 'epics']">Epics</button>
+              <button mat-button [routerLink]="['/teams', team.id, 'tickets']">Tickets</button>
               <button mat-button (click)="openEdit(team)">Edit</button>
               <button mat-button color="warn" (click)="confirmDelete(team)">Delete</button>
             </span>

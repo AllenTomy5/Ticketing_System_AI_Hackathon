@@ -1,0 +1,82 @@
+<mat-toolbar color="primary">
+  <button mat-button [routerLink]="['/teams', routeTeamId, 'tickets']">← Tickets</button>
+  <span>{{ isEdit ? 'Edit ticket' : 'New ticket' }}</span>
+</mat-toolbar>
+
+<div class="content">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else {
+    <mat-card>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <mat-form-field appearance="outline">
+          <mat-label>Title</mat-label>
+          <input matInput formControlName="title" maxlength="200" />
+          @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+            <mat-error>Title is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="4" maxlength="4000"></textarea>
+        </mat-form-field>
+
+        <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Type</mat-label>
+            <mat-select formControlName="type">
+              @for (t of types; track t) {
+                <mat-option [value]="t">{{ t }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>State</mat-label>
+            <mat-select formControlName="state">
+              @for (s of states; track s) {
+                <mat-option [value]="s">{{ s }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Team</mat-label>
+            <mat-select formControlName="teamId">
+              @for (team of teams(); track team.id) {
+                <mat-option [value]="team.id">{{ team.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Epic (optional)</mat-label>
+            <mat-select formControlName="epicId">
+              <mat-option [value]="null">— None —</mat-option>
+              @for (epic of epics(); track epic.id) {
+                <mat-option [value]="epic.id">{{ epic.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        @if (isEdit) {
+          <p class="meta">Created {{ createdAt() }} · Last modified {{ modifiedAt() }}</p>
+        }
+
+        <div class="actions">
+          @if (isEdit) {
+            <button mat-button type="button" color="warn" (click)="confirmDelete()">Delete</button>
+          }
+          <span class="spacer"></span>
+          <button mat-raised-button color="primary" type="submit" [disabled]="saving()">
+            {{ isEdit ? 'Save' : 'Create' }}
+          </button>
+        </div>
+      </form>
+    </mat-card>
+  }
+</div>

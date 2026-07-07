@@ -8,27 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M4.1 complete)
-- **Current module:** M4.2 — Ticket detail and edit Angular screen
-- **Overall progress:** 10 / 17 modules complete
-- **Last commit:** *(pending — commit M4.1 after this update)*
+- **Last updated:** 2026-07-07 (M4.2 complete — Phase 4 done)
+- **Current module:** M5.1 — Comments API
+- **Overall progress:** 11 / 17 modules complete
+- **Last commit:** *(pending — commit M4.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M4.2 — Ticket detail and edit Angular screen
+Module: M5.1 — Comments API
 Started: <not yet started>
 Checklist:
-  [ ] tickets/ — service (GET list w/ filters, GET {id}, POST, PUT, DELETE), Ticket model + Type/State enums (string unions)
-  [ ] Ticket detail page: all fields, type badge, state selector, epic selector
-  [ ] Inline edit form; save -> PUT
-  [ ] Changing team clears epic selection (frontend enforcement of epic-team constraint)
-  [ ] Only offer valid states in the selector (the 5 workflow states)
-  [ ] Route + navigation (from where? tickets not yet listed anywhere in UI — likely reached from board M6.2, or a simple tickets list under a team). Decide entry point.
-Blockers / open questions: Navigation entry — the board (M6.2) is the primary ticket surface. For M4.2 in isolation, need at least a way to reach a ticket detail (e.g. a tickets list per team/epic, or a create-ticket form). Decide: add a minimal tickets list (under epic or team) to host create + navigation, or defer listing to the board. Lean: add a simple team-scoped tickets list now so detail/edit is reachable and testable.
-Next concrete step: Create TicketsService + ticket models/enums; decide + build the entry point (tickets list) + detail/edit screen with team/epic/state selectors.
+  [ ] Models/Comment.cs (Id, TicketId FK cascade, AuthorId FK->User, Body, CreatedAt) + DbSet + migration
+  [ ] POST /api/tickets/{ticketId}/comments -> 201 (author = current user from cookie)
+  [ ] Comments returned as part of ticket detail (extend TicketResponse or add GET) — MODULES says "GET comments returned as part of ticket detail"
+  [ ] Comments immutable: NO PUT/DELETE endpoints
+  [ ] Adding a comment does NOT change ticket ModifiedAt
+  [ ] Comment cascade-deletes with its ticket (already Ticket delete just removes ticket; add cascade on Comment->Ticket)
+Blockers / open questions: "GET comments as part of ticket detail" — extend TicketResponse to include comments[] on GET /api/tickets/{id}? Or add GET /api/tickets/{id}/comments? MODULES.md says returned as part of ticket detail. Lean: add comments[] to the single-ticket GET response (GET /api/tickets/{id}) and also expose GET /api/tickets/{ticketId}/comments for the frontend. Author identity from cookie (ClaimTypes.NameIdentifier).
+Next concrete step: Comment entity + cascade + migration; CommentsController POST + GET; include comments in ticket detail; ensure ticket ModifiedAt untouched.
 ```
 
 ---
@@ -47,6 +47,7 @@ Next concrete step: Create TicketsService + ticket models/enums; decide + build 
 | M3.1 | Epics API (team-scoped, [Authorize]). `Epic` entity, unique `(TeamId,Name)` index, FK Restrict, `AddEpics` migration. CRUD under `/api/teams/{teamId}/epics`. Wired Teams delete-guard for epics. Verified live: 401 no-cookie, 201/200/204/404, unknown team 404, dup name 409, team-delete-with-epic 409. Epic ticket-guard stubbed (M4.1). | `Models/Epic.cs`, `Controllers/EpicsController.cs`, `DTOs/Epics/*`, `TeamsController.cs` (guard), `Data/Migrations/*_AddEpics.cs` | 2026-07-07 |
 | M3.2 | Epics Angular screens. `EpicsService` + epics-list at `/teams/:teamId/epics`, reached via "Epics" button on team rows. Create/edit dialog, confirm-delete, 409→snackbar (reuses M2.2 patterns). Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/epics/**`, `app.routes.ts`, `teams-list.{ts,html}` | 2026-07-07 |
 | M4.1 | Tickets API. `Ticket` entity + `TicketType`/`TicketState` string enums + `AddTickets` migration. CRUD `/api/tickets` with teamId/epicId/state/type filters; PUT field-compare (ModifiedAt only advances on real change); epic-team constraint→400; invalid enum→400. Completed ticket delete-guards in Teams/Epics. Verified live: all above incl. identical-PUT no-op and changed-PUT advance. | `Models/{Ticket,TicketType,TicketState}.cs`, `Controllers/TicketsController.cs`, `DTOs/Tickets/*`, `{Teams,Epics}Controller.cs` (guards), `Data/Migrations/*_AddTickets.cs` | 2026-07-07 |
+| M4.2 | Ticket UI. Team-scoped tickets list at `/teams/:teamId/tickets` (via "Tickets" button) as entry point; unified `TicketFormComponent` for create (`/tickets/new`) + edit (`/tickets/:id`) with team/epic/type/state selectors; team change clears epic; delete w/ confirm; 400→snackbar. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/**`, `app.routes.ts`, `teams-list.html` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -108,6 +109,11 @@ Next concrete step: Create TicketsService + ticket models/enums; decide + build 
             │   ├── services/epics.service.ts           # team-scoped CRUD
             │   ├── epics-list/epics-list.{ts,html,scss} # route /teams/:teamId/epics
             │   └── epic-dialog/epic-dialog.ts
+            ├── tickets/
+            │   ├── models/ticket.model.ts              # Ticket + Type/State unions + constants
+            │   ├── services/tickets.service.ts         # list(filters)/getById/create/update/delete
+            │   ├── tickets-list/tickets-list.{ts,html,scss}  # /teams/:teamId/tickets
+            │   └── ticket-form/ticket-form.{ts,html,scss}    # create+edit; team change clears epic
             └── shared/confirm-dialog/confirm-dialog.ts # generic delete confirm
 ```
 

@@ -169,6 +169,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Ticket UI: team-scoped list entry point + unified create/edit form
+**Decision:** Added a team-scoped tickets list at `/teams/:teamId/tickets` (reached via a "Tickets" button on team rows) as the entry point, since the board (M6.2) isn't built yet. A single `TicketFormComponent` handles both create (`/tickets/new`) and edit (`/tickets/:ticketId`). The form has team + epic + type + state selectors; changing the **team** clears the epic selection and reloads that team's epics (mirrors the backend epic-team constraint). The state selector offers only the 5 workflow states.
+**Reasoning:** M4.2 needs a reachable/testable ticket surface before the board exists (user approved adding the list). One form for create+edit avoids duplication. Clearing epic on team change prevents submitting a cross-team epic (which the backend would reject with 400 anyway). No transition state-machine is enforced (backend allows any state→any state; the board will drag freely), so all 5 states are always offered.
+**Module:** M4.2
+
+---
+
 <!--
 Future entries go here. Format:
 
