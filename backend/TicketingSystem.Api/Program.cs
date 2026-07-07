@@ -1,12 +1,26 @@
 using Microsoft.EntityFrameworkCore;
 using TicketingSystem.Api.Data;
+using TicketingSystem.Api.Options;
 using TicketingSystem.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+// SMTP config from flat SMTP_* env vars (see .env). Empty username => no auth.
+builder.Services.Configure<SmtpOptions>(opts =>
+{
+    var cfg = builder.Configuration;
+    opts.Host = cfg["SMTP_HOST"] ?? opts.Host;
+    opts.Port = int.TryParse(cfg["SMTP_PORT"], out var port) ? port : opts.Port;
+    opts.From = cfg["SMTP_FROM"] ?? opts.From;
+    opts.Username = cfg["SMTP_USERNAME"] ?? string.Empty;
+    opts.Password = cfg["SMTP_PASSWORD"] ?? string.Empty;
+    opts.UseSsl = bool.TryParse(cfg["SMTP_USE_SSL"], out var useSsl) && useSsl;
+});
+
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 var connectionString = builder.Configuration["BACKEND_DB_CONNECTION"]
     ?? throw new InvalidOperationException(

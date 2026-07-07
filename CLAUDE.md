@@ -15,8 +15,8 @@ A Kanban-style ticket tracker (lightweight Jira). Angular SPA frontend, .NET 8 W
 - **Frontend:** Angular (latest), Angular Material, Angular CDK (drag-and-drop), SCSS
 - **Backend:** .NET 8 Web API, EF Core 8 with Npgsql, Argon2id password hashing (Isopoh.Cryptography.Argon2)
 - **Database:** PostgreSQL 16
-- **SMTP (dev):** Mailhog (fake SMTP, web UI at localhost:8025)
-- **Containerization:** Docker Compose — four services: `frontend`, `backend`, `db`, `mailhog`
+- **SMTP (dev):** Mailpit (fake SMTP catcher, web UI at localhost:8025) — replaces Mailhog (unmaintained)
+- **Containerization:** Docker Compose — four services: `frontend`, `backend`, `db`, `mailpit`
 - **Auth:** Cookie-based sessions (HttpOnly, SameSite=Lax)
 - **CORS:** Explicitly configured on backend to allow `http://localhost:4200` with credentials
 
@@ -27,7 +27,7 @@ A Kanban-style ticket tracker (lightweight Jira). Angular SPA frontend, .NET 8 W
 1. **Cookie auth, not JWT.** HttpOnly cookies were chosen over bearer tokens. Do not switch to JWT.
 2. **Explicit CORS, not nginx proxy.** The Angular dev server runs on :4200 and the backend on :5000. CORS is configured on the .NET side with `.AllowCredentials()` and an explicit origin. No nginx reverse proxy.
 3. **PostgreSQL, not MySQL.** Chosen for explicit alignment with the requirements doc.
-4. **Mailhog for dev SMTP.** All email config is env-var driven. Switching to `relay1.dataart.com` for production requires only `.env` changes — no code changes.
+4. **Mailpit for dev SMTP** (superseded Mailhog — see DECISIONS.md 2026-07-06). All email config is env-var driven. Switching to `relay1.dataart.com` for production requires only `.env` changes — no code changes. `relay1` needs **no credentials** when all recipients are `@dataart.com`.
 5. **EF Core migrations, auto-applied on startup.** `context.Database.MigrateAsync()` is called in `Program.cs` startup. Never seed data — a fresh DB must have zero rows after migrations.
 6. **Soft-ish deletes via guard, not hard delete.** Teams and Epics return HTTP 409 if tickets/epics exist referencing them. Comments cascade-delete with their ticket. Never hard-delete Users.
 7. **`modified_at` field-compare logic.** PUT /tickets must compare field-by-field before updating `ModifiedAt`. Saving with identical values must NOT advance `ModifiedAt`.

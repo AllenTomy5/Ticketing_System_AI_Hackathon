@@ -8,27 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-06 (M1.1 complete)
-- **Current module:** M1.2 — Email verification flow
-- **Overall progress:** 3 / 17 modules complete
-- **Last commit:** *(pending — commit M1.1 after this update)*
+- **Last updated:** 2026-07-07 (M1.2 complete)
+- **Current module:** M1.3 — Login, logout, and session cookie
+- **Overall progress:** 4 / 17 modules complete
+- **Last commit:** *(pending — commit M1.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M1.2 — Email verification flow
+Module: M1.3 — Login, logout, and session cookie
 Started: <not yet started>
 Checklist:
-  [ ] Models/VerificationToken.cs (Id, UserId FK, Token, ExpiresAt, IsUsed, CreatedAt) + DbSet + migration
-  [ ] Services/EmailService.cs — send via SMTP (Mailhog); config from SMTP_* env vars; link uses APP_BASE_URL
-  [ ] POST /api/auth/register also creates a token + sends verification email
-  [ ] GET /api/auth/verify-email?token=... validates (single-use, 24h expiry) and sets IsEmailVerified=true
-  [ ] POST /api/auth/resend-verification invalidates old tokens + sends a new one
-  [ ] Acceptance: email visible in Mailhog; verify link works; reused token -> 400; expired token -> 400; resend invalidates previous
-Blockers / open questions: Choose SMTP client (built-in System.Net.Mail.SmtpClient vs MailKit). MailKit is a new package -> ask user first per CLAUDE.md.
-Next concrete step: Decide SMTP client, then create VerificationToken model + EmailService
+  [ ] POST /api/auth/login — verify Argon2 hash (Argon2.Verify); set HttpOnly session cookie
+  [ ] Unverified account login -> 403; wrong password -> 401; valid verified -> 200 + user info
+  [ ] POST /api/auth/logout — clears the cookie
+  [ ] GET /api/auth/me — returns current user when authed, 401 when not
+  [ ] Cookie/auth middleware in Program.cs (cookie auth scheme, HttpOnly, SameSite=Lax); [Authorize] on protected endpoints
+  [ ] DTOs/Auth/LoginRequest.cs
+Blockers / open questions: Confirm cookie-auth approach — plan says cookie sessions (not JWT). Use ASP.NET Core cookie authentication (AddAuthentication().AddCookie) vs. minimal custom. Lean: built-in cookie auth, no new package.
+Next concrete step: Add cookie authentication in Program.cs + AuthService.LoginAsync (Argon2.Verify), then login/logout/me endpoints
 ```
 
 ---
@@ -40,6 +40,7 @@ Next concrete step: Decide SMTP client, then create VerificationToken model + Em
 | M0.1 | Repo scaffold + Docker Compose (4 services) + `/health` endpoint + CORS. Angular scaffolded with Material/CDK. | `docker-compose.yml`, `backend/Dockerfile`, `backend/TicketingSystem.Api/Program.cs`, `frontend/` scaffold | 2026-06-29 |
 | M0.2 | EF Core 8 + Npgsql wired to Postgres. Empty `InitialCreate` migration auto-applied on startup via `MigrateAsync()`. Verified: migration applied, `/health` 200, DB schema-only. | `Data/ApplicationDbContext.cs`, `Data/DesignTimeDbContextFactory.cs`, `Data/Migrations/*_InitialCreate.cs`, `Program.cs`, `TicketingSystem.Api.csproj` | 2026-07-06 |
 | M1.1 | User registration with Argon2id (Isopoh). `User` entity + unique email index + `AddUsers` migration. `POST /api/auth/register`. Verified live: 201 / 409 duplicate (case-insensitive) / 400 invalid; hash is `$argon2id$...`; `IsEmailVerified=false`. | `Models/User.cs`, `Services/AuthService.cs` (+`IAuthService`), `Controllers/AuthController.cs`, `DTOs/Auth/*`, `Data/Migrations/*_AddUsers.cs` | 2026-07-06 |
+| M1.2 | Email verification via Mailpit + MailKit. `VerificationToken` entity (single-use, 24h) + `AddVerificationTokens` migration. Register issues token+email; `GET verify-email`, `POST resend-verification`. Verified live: email in Mailpit, verify→`IsEmailVerified=t`, reuse/expired→400, resend invalidates old & new works. | `Models/VerificationToken.cs`, `Services/EmailService.cs` (+`IEmailService`), `Options/SmtpOptions.cs`, `AuthService.cs`, `AuthController.cs`, `DTOs/Auth/ResendVerificationRequest.cs`, `Data/Migrations/*_AddVerificationTokens.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -64,13 +65,14 @@ Next concrete step: Decide SMTP client, then create VerificationToken model + Em
 │       ├── TicketingSystem.Api.csproj   # net8.0 + Npgsql.EFCore 8.0.11 + EFCore.Design 8.0.11
 │       ├── Program.cs            # DbContext + MigrateAsync on startup, CORS, MapGet /health
 │       ├── Data/
-│       │   ├── ApplicationDbContext.cs        # DbSet<User> + unique email index
+│       │   ├── ApplicationDbContext.cs        # DbSet<User>, DbSet<VerificationToken> + config
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # InitialCreate (empty), AddUsers + snapshot
-│       ├── Models/User.cs
-│       ├── Services/{IAuthService,AuthService}.cs
-│       ├── Controllers/AuthController.cs
-│       ├── DTOs/Auth/{RegisterRequest,UserResponse}.cs
+│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens + snapshot
+│       ├── Models/{User,VerificationToken}.cs
+│       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
+│       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
+│       ├── Controllers/AuthController.cs      # register, verify-email, resend-verification
+│       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK 22
@@ -89,13 +91,16 @@ Next concrete step: Decide SMTP client, then create VerificationToken model + Em
 ## Key Entities / Models Implemented
 
 - **User** (`Models/User.cs`): `Id` (Guid, PK), `Email` (string, unique index, normalized lowercase, max 320), `PasswordHash` (string, Argon2id), `IsEmailVerified` (bool, default false), `CreatedAt` (DateTime UTC).
+- **VerificationToken** (`Models/VerificationToken.cs`): `Id` (Guid, PK), `UserId` (Guid, FK→User, cascade), `Token` (string, unique index, hex, max 128), `ExpiresAt` (DateTime UTC), `IsUsed` (bool), `CreatedAt` (DateTime UTC). Single-use, 24h lifetime.
 
 ---
 
 ## Implemented API Endpoints
 
 - `GET /health` → 200 `"healthy"`
-- `POST /api/auth/register` → 201 (UserResponse) · 409 duplicate email · 400 validation (invalid email / password < 8 chars)
+- `POST /api/auth/register` → 201 (UserResponse) · 409 duplicate email · 400 validation (invalid email / password < 8 chars). Also issues a verification token + sends email.
+- `GET /api/auth/verify-email?token=...` → 200 (sets `IsEmailVerified=true`) · 400 invalid/used/expired
+- `POST /api/auth/resend-verification` → 200 always (generic message; invalidates prior tokens, sends new if unverified account exists)
 
 ---
 
@@ -119,10 +124,11 @@ Next concrete step: Decide SMTP client, then create VerificationToken model + Em
 - **Run:** `docker compose up --build` from repo root
 - **Frontend:** http://localhost:4200
 - **Backend:** http://localhost:5000
-- **Mailhog UI:** http://localhost:8025
+- **Mailpit UI:** http://localhost:8025
 - **DB:** PostgreSQL 16 on port 5432 (internal), credentials in `.env`
 - **Auth:** Cookie-based — Angular requests must include `{ withCredentials: true }`
-- **Switch SMTP to production:** In `.env`, set `SMTP_HOST=relay1.dataart.com`, `SMTP_PORT=<port>`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_SSL=true`
+- **Dev mail catcher:** Mailpit (`axllent/mailpit`), not Mailhog (unmaintained). SMTP 1025, UI 8025.
+- **Switch SMTP to production:** In `.env`, set `SMTP_HOST=relay1.dataart.com` and `SMTP_PORT=<port>`. **No credentials needed** (leave `SMTP_USERNAME`/`SMTP_PASSWORD` empty) as long as all recipients are `@dataart.com`. EmailService skips auth when username is empty.
 
 ---
 

@@ -54,12 +54,12 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
 - **Scope:** Verification token entity and migration. POST `/api/auth/register` sends verification email via Mailhog. GET `/api/auth/verify-email?token=...` validates and activates account. POST `/api/auth/resend-verification` invalidates old tokens and sends a new one. Tokens expire after 24h and are single-use.
 - **Files:** `backend/Models/VerificationToken.cs`, `backend/Services/EmailService.cs`, updated `AuthController.cs`, migration for VerificationTokens table
 - **Acceptance:**
-  - [ ] Registration triggers an email visible in Mailhog at `localhost:8025`
+  - [ ] Registration triggers an email visible in Mailpit at `localhost:8025`
   - [ ] Clicking the verify link sets `IsEmailVerified = true`
   - [ ] Using the same token a second time returns 400
   - [ ] An expired token (>24h) returns 400
   - [ ] Resend invalidates previous tokens and sends a new one
-- **Status:** [ ]
+- **Status:** [x]
 
 ---
 

@@ -92,6 +92,27 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-06 — Mailpit replaces Mailhog for dev SMTP (supersedes pre-build decision)
+**Decision:** Use `axllent/mailpit` as the dev SMTP catcher instead of `mailhog/mailhog`. Same ports (SMTP 1025, UI 8025); compose service renamed `mailhog` → `mailpit`; `SMTP_HOST=mailpit`.
+**Reasoning:** User guidance from a recent hackathon — Mailpit is actively maintained and worked better; Mailhog is effectively abandoned. No code change beyond config; MailKit talks to either identically.
+**Module:** M1.2 (overrides the "Mailhog for dev SMTP" pre-build decision above)
+
+---
+
+## 2026-07-06 — MailKit for SMTP sending; relay1 needs no auth for @dataart.com
+**Decision:** Use `MailKit` (4.16.0) as the SMTP client. `EmailService` skips `Authenticate()` when `SMTP_USERNAME` is empty. Production relay `relay1.dataart.com` requires no credentials when all recipients are `@dataart.com`.
+**Reasoning:** MailKit is the maintained, standard .NET SMTP client (System.Net.Mail.SmtpClient is legacy/not-recommended). Pinned to 4.16.0 — earlier versions carry advisory GHSA-9j88-vvj5-vhgr (STARTTLS response injection, CVE-2026-41319), patched in 4.16.0. Skipping auth on empty username supports both Mailpit (dev, no auth) and relay1 (prod, no auth for internal recipients) with only `.env` changes.
+**Module:** M1.2
+
+---
+
+## 2026-07-07 — Verification token: hex random, 24h, verify link points at frontend
+**Decision:** Tokens are 32 random bytes hex-encoded (64 chars, `RandomNumberGenerator`), single-use, 24h expiry. The emailed link is `{APP_BASE_URL}/verify-email?token=...` (i.e. the **frontend** route, per CLAUDE.md), which will call the backend `GET /api/auth/verify-email`. Resend marks all of a user's unused tokens `IsUsed=true` before issuing a new one. `resend-verification` always returns 200 (even for unknown/verified emails) to avoid user enumeration.
+**Reasoning:** Hex avoids URL-encoding issues; crypto RNG is unguessable. Pointing the link at the frontend matches the documented use of APP_BASE_URL; the backend endpoint is independently testable (verified this session via curl using tokens read from Mailpit/DB). Generic resend response prevents leaking which emails are registered.
+**Module:** M1.2
+
+---
+
 <!--
 Future entries go here. Format:
 

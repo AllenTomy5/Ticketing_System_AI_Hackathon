@@ -15,8 +15,9 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
 
-    // Added per module: M1.2 VerificationTokens, M2.1 Teams, M3.1 Epics, M4.1 Tickets, M5.1 Comments
+    // Added per module: M2.1 Teams, M3.1 Epics, M4.1 Tickets, M5.1 Comments
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,17 @@ public class ApplicationDbContext : DbContext
             entity.Property(u => u.Email).IsRequired().HasMaxLength(320);
             entity.HasIndex(u => u.Email).IsUnique();
             entity.Property(u => u.PasswordHash).IsRequired();
+        });
+
+        modelBuilder.Entity<VerificationToken>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Token).IsRequired().HasMaxLength(128);
+            entity.HasIndex(t => t.Token).IsUnique();
+            entity.HasOne(t => t.User)
+                  .WithMany()
+                  .HasForeignKey(t => t.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

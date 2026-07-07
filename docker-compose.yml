@@ -15,11 +15,14 @@ services:
       timeout: 5s
       retries: 5
 
-  mailhog:
-    image: mailhog/mailhog
+  mailpit:
+    image: axllent/mailpit:latest
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # web UI
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
 
   backend:
     build:
@@ -30,7 +33,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      mailhog:
+      mailpit:
         condition: service_started
     environment:
       BACKEND_DB_CONNECTION: ${BACKEND_DB_CONNECTION}

@@ -11,4 +11,4 @@ docker compose up --build
 
 - Frontend: http://localhost:4200
 - Backend API: http://localhost:5000
-- Mailhog UI: http://localhost:8025
+- Mailpit UI: http://localhost:8025

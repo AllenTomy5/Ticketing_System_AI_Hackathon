@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Isopoh.Cryptography.Argon2;
 using Microsoft.EntityFrameworkCore;
 using TicketingSystem.Api.Data;
@@ -7,11 +8,17 @@ namespace TicketingSystem.Api.Services;
 
 public class AuthService : IAuthService
 {
-    private readonly ApplicationDbContext _db;
+    private static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(24);
 
-    public AuthService(ApplicationDbContext db)
+    private readonly ApplicationDbContext _db;
+    private readonly IEmailService _emailService;
+    private readonly string _appBaseUrl;
+
+    public AuthService(ApplicationDbContext db, IEmailService emailService, IConfiguration config)
     {
         _db = db;
+        _emailService = emailService;
+        _appBaseUrl = (config["APP_BASE_URL"] ?? "http://localhost:4200").TrimEnd('/');
     }
 
     public async Task<RegisterResult> RegisterAsync(string email, string password, CancellationToken ct = default)
@@ -32,8 +39,9 @@ public class AuthService : IAuthService
             IsEmailVerified = false,
             CreatedAt = DateTime.UtcNow,
         };
-
         _db.Users.Add(user);
+
+        var token = IssueToken(user);
 
         try
         {
@@ -45,6 +53,7 @@ public class AuthService : IAuthService
             // pre-check and save (unique index violation). Confirm and report as duplicate;
             // otherwise the failure is unexpected and should surface.
             _db.Entry(user).State = EntityState.Detached;
+            _db.Entry(token).State = EntityState.Detached;
             if (await _db.Users.AnyAsync(u => u.Email == normalizedEmail, ct))
             {
                 return RegisterResult.Duplicate;
@@ -52,8 +61,81 @@ public class AuthService : IAuthService
             throw;
         }
 
+        await _emailService.SendVerificationEmailAsync(user.Email, BuildVerificationLink(token.Token), ct);
+
         return RegisterResult.Ok(user);
     }
+
+    public async Task<VerifyEmailResult> VerifyEmailAsync(string token, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return VerifyEmailResult.InvalidOrExpired;
+        }
+
+        var record = await _db.VerificationTokens
+            .Include(t => t.User)
+            .FirstOrDefaultAsync(t => t.Token == token, ct);
+
+        if (record is null || record.IsUsed || record.ExpiresAt <= DateTime.UtcNow || record.User is null)
+        {
+            return VerifyEmailResult.InvalidOrExpired;
+        }
+
+        record.IsUsed = true;
+        record.User.IsEmailVerified = true;
+        await _db.SaveChangesAsync(ct);
+
+        return VerifyEmailResult.Success;
+    }
+
+    public async Task ResendVerificationAsync(string email, CancellationToken ct = default)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail, ct);
+        if (user is null || user.IsEmailVerified)
+        {
+            // No-op for unknown or already-verified emails — avoids user enumeration.
+            return;
+        }
+
+        // Invalidate any outstanding unused tokens for this user.
+        var outstanding = await _db.VerificationTokens
+            .Where(t => t.UserId == user.Id && !t.IsUsed)
+            .ToListAsync(ct);
+        foreach (var t in outstanding)
+        {
+            t.IsUsed = true;
+        }
+
+        var token = IssueToken(user);
+        await _db.SaveChangesAsync(ct);
+
+        await _emailService.SendVerificationEmailAsync(user.Email, BuildVerificationLink(token.Token), ct);
+    }
+
+    private VerificationToken IssueToken(User user)
+    {
+        var now = DateTime.UtcNow;
+        var token = new VerificationToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Token = GenerateToken(),
+            ExpiresAt = now.Add(TokenLifetime),
+            IsUsed = false,
+            CreatedAt = now,
+        };
+        _db.VerificationTokens.Add(token);
+        return token;
+    }
+
+    private string BuildVerificationLink(string token) =>
+        $"{_appBaseUrl}/verify-email?token={Uri.EscapeDataString(token)}";
+
+    private static string GenerateToken() =>
+        Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
