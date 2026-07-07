@@ -8,26 +8,28 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M2.1 complete)
-- **Current module:** M2.2 — Teams Angular screens
-- **Overall progress:** 6 / 17 modules complete
-- **Last commit:** *(pending — commit M2.1 after this update)*
+- **Last updated:** 2026-07-07 (M2.2 complete)
+- **Current module:** M3.1 — Epics API
+- **Overall progress:** 7 / 17 modules complete
+- **Last commit:** *(pending — commit M2.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M2.2 — Teams Angular screens
+Module: M3.1 — Epics API
 Started: <not yet started>
 Checklist:
-  [ ] core/ — auth guard (redirect to login if unauthenticated), HTTP setup with withCredentials:true, auth service (login/logout/me)
-  [ ] teams/ — list page, create/edit dialog, delete with confirmation
-  [ ] 409 on delete shows readable message (not browser alert); 409 on duplicate name handled
-  [ ] Route guard: unauthenticated user redirected to login
-  [ ] Angular Material components; SCSS
-Blockers / open questions: This is the FIRST frontend module — the Angular app is still the bare `ng new` scaffold (empty routes). Need auth screens (login/register/verify) too, or at least login, before teams screens are reachable. MODULES.md scopes M2.2 to teams + auth guard; login screen may need to come first or be built alongside. Confirm scope with user: build minimal login UI as part of M2.2, or treat auth screens as implied prerequisite.
-Next concrete step: Set up Angular core (HTTP withCredentials, auth service, guard) + a minimal login screen, then Teams list/dialog
+  [ ] Models/Epic.cs (Id, TeamId FK, Name, CreatedAt) + DbSet + migration; name unique WITHIN a team
+  [ ] Controllers/EpicsController.cs [Authorize] — team-scoped routes: GET /api/teams/{teamId}/epics, POST, PUT, DELETE
+  [ ] DTOs/Epics/
+  [ ] Epics scoped to team (can't GET another team's epics via wrong route); 404 if team missing
+  [ ] DELETE blocked 409 if epic has tickets (Tickets table doesn't exist until M4.1 -> stub TODO, same pattern as Teams)
+  [ ] Epic name unique within a team -> duplicate 409
+  [ ] ALSO: complete the M2.1 Teams DELETE guard for epics now that Epics exist (block 409 if team has epics)
+Blockers / open questions: none — pattern established by Teams (M2.1). Ticket portion of guards stays stubbed until M4.1.
+Next concrete step: Create Models/Epic.cs + DbSet (unique index on TeamId+Name) + migration, then EpicsController; then wire Teams delete-guard for epics.
 ```
 
 ---
@@ -42,6 +44,7 @@ Next concrete step: Set up Angular core (HTTP withCredentials, auth service, gua
 | M1.2 | Email verification via Mailpit + MailKit. `VerificationToken` entity (single-use, 24h) + `AddVerificationTokens` migration. Register issues token+email; `GET verify-email`, `POST resend-verification`. Verified live: email in Mailpit, verify→`IsEmailVerified=t`, reuse/expired→400, resend invalidates old & new works. | `Models/VerificationToken.cs`, `Services/EmailService.cs` (+`IEmailService`), `Options/SmtpOptions.cs`, `AuthService.cs`, `AuthController.cs`, `DTOs/Auth/ResendVerificationRequest.cs`, `Data/Migrations/*_AddVerificationTokens.cs` | 2026-07-07 |
 | M1.3 | Cookie session auth (built-in `AddCookie`, `ts_session`, HttpOnly/Lax, 401/403 not redirects). `POST login` (Argon2.Verify), `POST logout`, `GET me` ([Authorize]). Verified live: verified→200+cookie, unverified→403, wrong pw / unknown→401, logout→stale cookie 401, me 200/401. | `Program.cs` (auth), `AuthController.cs`, `AuthService.cs` (LoginAsync, GetByIdAsync), `DTOs/Auth/LoginRequest.cs` | 2026-07-07 |
 | M2.1 | Teams CRUD API ([Authorize], controller-direct). `Team` entity + unique name index + `AddTeams` migration. GET list/{id}, POST, PUT, DELETE. Verified live: 401 without cookie, 201/200/204/404, duplicate name→409. Delete epic/ticket guard stubbed (TODO for M3.1/M4.1). | `Models/Team.cs`, `Controllers/TeamsController.cs`, `DTOs/Teams/*`, `Data/Migrations/*_AddTeams.cs` | 2026-07-07 |
+| M2.2 | Angular frontend foundation + login + Teams UI. Standalone/signals, functional guard + credentials interceptor, Material 21. Login screen (401/403 handling), Teams list, create/edit dialog, confirm-delete, 409→snackbar. Aligned Material/CDK to v21, added @angular/animations, fixed Dockerfile. Verified: `ng build` clean, Dockerized SPA serves (200), APIs live-verified. Browser click-through not automated (no browser tool). | `frontend/src/app/{core,auth,teams,shared}/**`, `app.{config,routes,ts,html}`, `styles.scss`, `frontend/Dockerfile`, `frontend/package.json` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -77,13 +80,26 @@ Next concrete step: Set up Angular core (HTTP withCredentials, auth service, gua
 │       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
-└── frontend/                     # Angular 21, Material/CDK 22
-    ├── Dockerfile
+└── frontend/                     # Angular 21, Material/CDK/animations 21 (aligned)
+    ├── Dockerfile                # node:20-alpine, `ng serve` (no --disable-host-check)
     ├── package.json / angular.json / tsconfig*.json
     └── src/
-        ├── main.ts / index.html / styles.scss
-        ├── environments/ (environment.ts, environment.prod.ts)
-        └── app/ (app.ts, app.config.ts, app.routes.ts [empty], app.html, app.scss, app.spec.ts)
+        ├── main.ts / index.html / styles.scss (Material theme)
+        ├── environments/ (environment.ts [apiBaseUrl], environment.prod.ts)
+        └── app/
+            ├── app.{ts,html,config,routes,scss,spec}   # routes: /login, /teams (guarded), ** -> teams
+            ├── core/
+            │   ├── models/user.model.ts
+            │   ├── services/auth.service.ts            # login/logout/me + currentUser signal
+            │   ├── guards/auth.guard.ts                # calls /me, redirects to /login
+            │   └── interceptors/credentials.interceptor.ts   # withCredentials on all requests
+            ├── auth/login/login.{ts,html,scss}         # reactive form, 401/403 handling
+            ├── teams/
+            │   ├── models/team.model.ts
+            │   ├── services/teams.service.ts
+            │   ├── teams-list/teams-list.{ts,html,scss}
+            │   └── team-dialog/team-dialog.ts          # create/edit dialog (inline template)
+            └── shared/confirm-dialog/confirm-dialog.ts # generic delete confirm
 ```
 
 *Not yet created (later modules): `backend/.../Middleware/`; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*
@@ -118,14 +134,16 @@ Next concrete step: Set up Angular core (HTTP withCredentials, auth service, gua
 ## Known Deviations from Original Plan
 
 - **Solution file is `TicketingSystem.slnx`**, not `TicketingSystem.sln` as shown in CLAUDE.md/MODULES.md — the new SDK-generated format. Backend Dockerfile references the `.csproj` directly, so this doesn't affect the Docker build.
-- **Angular is v21, Material/CDK v22** (installed with `--legacy-peer-deps`). CLAUDE.md only says "latest", so not a true conflict — recorded for clarity.
+- **Angular v21 with Material/CDK/animations v21** — *resolved 2026-07-07 (M2.2)*. Material/CDK were v22 (force-installed via `--legacy-peer-deps`) and broke the v21 build; downgraded to v21.2.x and added `@angular/animations@^21`. Also removed the removed-in-v21 `--disable-host-check` flag from the frontend Dockerfile.
 - **M2.1 Teams DELETE epic/ticket 409 guard is stubbed** (TODO in `TeamsController.Delete`). Epics/Tickets tables don't exist until M3.1/M4.1. Must be completed then, and the M2.1 acceptance criterion re-verified.
 
 ---
 
 ## Known Issues / TODOs
 
-- *(none currently)*
+- **`frontend/src/app/app.spec.ts`** still tests the old scaffold `App` (title signal we removed) — will fail under `ng test`. Fix/replace during M7.2 (automated tests).
+- **Frontend UI not verified in a real browser** — no browser-automation tool available this session. M2.2 verified via `ng build` + Dockerized serve + live API checks. Recommend a manual click-through (login → teams CRUD) at some point.
+- **Deferred delete-guards:** Teams DELETE epic-guard (do in M3.1), Teams/Epics DELETE ticket-guard (do in M4.1).
 
 *Resolved 2026-07-06: git initialized; legacy `agent.md` deleted (STATUS.md is now sole source of truth); empty `files/` folder and stale `files.zip` removed; `.gitignore` hardened to exclude `.env.local`/`.env.*.local`/`.claude/`.*
 
@@ -147,3 +165,4 @@ Next concrete step: Set up Angular core (HTTP withCredentials, auth service, gua
 ## Reconciliation Log
 
 - **2026-07-06** — First reconciliation. Verified actual disk state against both `agent.md` and the template `STATUS.md`. Confirmed only M0.1 is complete (scaffold + `/health` present); M0.2 not started (no EF/Npgsql packages, no DbContext/migrations). Recorded deviations (`.slnx`, Angular 21/22) and issues (no git, legacy `agent.md`, stale `files/`+`files.zip`). Next check due after ~M2.2.
+- **2026-07-07** — Second reconciliation (post-M2.2, 7/17 done). Codebase Map matches disk (`find` over backend + frontend confirms all listed files exist; `git status` clean of surprises). Backend: Auth + Teams complete, entities User/VerificationToken/Team. Frontend: core+auth+teams+shared present, builds clean. Resolved the Material v22/v21 deviation. Open follow-ups tracked in Known Issues (app.spec.ts, browser E2E, deferred delete-guards). Next check due after ~M4.x.

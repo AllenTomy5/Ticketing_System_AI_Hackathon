@@ -134,6 +134,20 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Frontend foundation (M2.2): standalone, signals, functional guard/interceptor
+**Decision:** Angular standalone components (no NgModules), signals for state, functional `authGuard` (CanActivateFn) and functional `credentialsInterceptor` (applied globally via `withInterceptors`). Auth guard confirms session by calling `/me` (cookie is HttpOnly, unreadable from JS). Login screen added as part of M2.2 (scope expansion approved by user) since an auth guard is meaningless without a way to obtain a session. Material dialogs for create/edit and a shared confirm-dialog for delete; 409s surface as MatSnackBar messages (not browser alerts).
+**Reasoning:** Matches Angular 21 idioms and the scaffold's existing style. Global interceptor guarantees `withCredentials` on every request (per CLAUDE.md). Calling `/me` is the only reliable client-side auth check with HttpOnly cookies.
+**Module:** M2.2
+
+---
+
+## 2026-07-07 — Align Angular Material/CDK to v21; add @angular/animations; fix Dockerfile
+**Decision:** Downgraded `@angular/material` and `@angular/cdk` from v22 to v21.2.x to match Angular core v21, added `@angular/animations@^21` (required by `provideAnimationsAsync`), and removed the removed-in-v21 `--disable-host-check` flag from the frontend Dockerfile `ng serve` command.
+**Reasoning:** Material/CDK v22 were force-installed with `--legacy-peer-deps` against Angular 21 core (per original scaffold notes) and their v22 partial-compiled output cannot be linked by the v21 compiler (build error: "Unsupported enum value / minVersion 22.0.0"). Aligning versions is a corrective fix, not a new dependency. `--disable-host-check` no longer exists in the Angular 21 dev server and crashed the container on startup.
+**Module:** M2.2
+
+---
+
 <!--
 Future entries go here. Format:
 

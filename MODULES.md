@@ -102,7 +102,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Edit dialog pre-fills current name
   - [ ] Delete shows confirmation; 409 error shows a readable message (not a browser alert)
   - [ ] Unauthenticated user is redirected to login
-- **Status:** [ ]
+- **Status:** [x] *(login screen added to scope; full build passes + Dockerized SPA serves + underlying APIs live-verified. Browser click-through not automated — no browser tool available.)*
 
 ---
 

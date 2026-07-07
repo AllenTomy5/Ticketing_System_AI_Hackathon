@@ -1,0 +1,41 @@
+<mat-toolbar color="primary">
+  <span>Teams</span>
+  <span class="spacer"></span>
+  <button mat-button (click)="logout()">Sign out</button>
+</mat-toolbar>
+
+<div class="content">
+  <div class="header-row">
+    <h2>Your teams</h2>
+    <button mat-raised-button color="primary" (click)="openCreate()">New team</button>
+  </div>
+
+  @if (loading()) {
+    <div class="state">
+      <mat-spinner diameter="40" />
+    </div>
+  } @else if (loadError()) {
+    <div class="state">
+      <p>Couldn't load teams.</p>
+      <button mat-stroked-button (click)="load()">Retry</button>
+    </div>
+  } @else if (teams().length === 0) {
+    <mat-card class="state">
+      <p>No teams yet. Create your first team to get started.</p>
+    </mat-card>
+  } @else {
+    <mat-card>
+      <mat-list>
+        @for (team of teams(); track team.id) {
+          <mat-list-item>
+            <span matListItemTitle>{{ team.name }}</span>
+            <span matListItemMeta class="row-actions">
+              <button mat-button (click)="openEdit(team)">Edit</button>
+              <button mat-button color="warn" (click)="confirmDelete(team)">Delete</button>
+            </span>
+          </mat-list-item>
+        }
+      </mat-list>
+    </mat-card>
+  }
+</div>
