@@ -73,7 +73,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Login with wrong password returns 401
   - [ ] Logout clears the cookie
   - [ ] `GET /api/auth/me` returns user info when authenticated, 401 when not
-- **Status:** [ ]
+- **Status:** [x]
 
 ---
 

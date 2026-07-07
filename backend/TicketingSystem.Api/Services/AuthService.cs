@@ -115,6 +115,29 @@ public class AuthService : IAuthService
         await _emailService.SendVerificationEmailAsync(user.Email, BuildVerificationLink(token.Token), ct);
     }
 
+    public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail, ct);
+
+        // Same response for unknown email and wrong password — no account enumeration.
+        if (user is null || !Argon2.Verify(user.PasswordHash, password))
+        {
+            return LoginResult.InvalidCredentials;
+        }
+
+        if (!user.IsEmailVerified)
+        {
+            return LoginResult.Unverified;
+        }
+
+        return LoginResult.Ok(user);
+    }
+
+    public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+
     private VerificationToken IssueToken(User user)
     {
         var now = DateTime.UtcNow;

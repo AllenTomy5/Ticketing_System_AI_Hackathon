@@ -22,6 +22,15 @@ public interface IAuthService
     /// Silently no-ops for unknown or already-verified emails (no user enumeration).
     /// </summary>
     Task ResendVerificationAsync(string email, CancellationToken ct = default);
+
+    /// <summary>
+    /// Validates credentials. Returns the user on success; distinguishes invalid
+    /// credentials (unknown email or wrong password) from an unverified account.
+    /// </summary>
+    Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default);
+
+    /// <summary>Looks up a user by id (for the authenticated /me endpoint).</summary>
+    Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default);
 }
 
 /// <summary>Outcome of a registration attempt.</summary>
@@ -36,4 +45,19 @@ public enum VerifyEmailResult
 {
     Success,
     InvalidOrExpired,
+}
+
+/// <summary>Outcome of a login attempt.</summary>
+public record LoginResult(LoginStatus Status, User? User)
+{
+    public static LoginResult InvalidCredentials { get; } = new(LoginStatus.InvalidCredentials, null);
+    public static LoginResult Unverified { get; } = new(LoginStatus.Unverified, null);
+    public static LoginResult Ok(User user) => new(LoginStatus.Success, user);
+}
+
+public enum LoginStatus
+{
+    Success,
+    InvalidCredentials,
+    Unverified,
 }

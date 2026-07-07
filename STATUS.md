@@ -8,27 +8,26 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M1.2 complete)
-- **Current module:** M1.3 — Login, logout, and session cookie
-- **Overall progress:** 4 / 17 modules complete
-- **Last commit:** *(pending — commit M1.2 after this update)*
+- **Last updated:** 2026-07-07 (M1.3 complete — Phase 1 done)
+- **Current module:** M2.1 — Teams API
+- **Overall progress:** 5 / 17 modules complete
+- **Last commit:** *(pending — commit M1.3 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M1.3 — Login, logout, and session cookie
+Module: M2.1 — Teams API
 Started: <not yet started>
 Checklist:
-  [ ] POST /api/auth/login — verify Argon2 hash (Argon2.Verify); set HttpOnly session cookie
-  [ ] Unverified account login -> 403; wrong password -> 401; valid verified -> 200 + user info
-  [ ] POST /api/auth/logout — clears the cookie
-  [ ] GET /api/auth/me — returns current user when authed, 401 when not
-  [ ] Cookie/auth middleware in Program.cs (cookie auth scheme, HttpOnly, SameSite=Lax); [Authorize] on protected endpoints
-  [ ] DTOs/Auth/LoginRequest.cs
-Blockers / open questions: Confirm cookie-auth approach — plan says cookie sessions (not JWT). Use ASP.NET Core cookie authentication (AddAuthentication().AddCookie) vs. minimal custom. Lean: built-in cookie auth, no new package.
-Next concrete step: Add cookie authentication in Program.cs + AuthService.LoginAsync (Argon2.Verify), then login/logout/me endpoints
+  [ ] Models/Team.cs (Id, Name unique, CreatedAt) + DbSet + unique name index + migration
+  [ ] Controllers/TeamsController.cs [Authorize] — GET list, POST, PUT {id}, DELETE {id}
+  [ ] DTOs/Teams/ (CreateTeamRequest, UpdateTeamRequest, TeamResponse)
+  [ ] DELETE blocked with 409 if team has epics or tickets (guard — note: Epics/Tickets tables don't exist until M3.1/M4.1, so guard is a no-op stub now; wire fully when those land)
+  [ ] Duplicate team name -> 409; all endpoints require auth (401 without cookie)
+Blockers / open questions: Delete-guard references Epics/Tickets which don't exist yet. Decide: stub the guard now and complete it in M3.1/M4.1, or add a TODO. Lean: implement name-uniqueness + auth now, add the epic/ticket guard as a clearly-marked TODO tied to M3.1/M4.1.
+Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsController CRUD with [Authorize]
 ```
 
 ---
@@ -41,6 +40,7 @@ Next concrete step: Add cookie authentication in Program.cs + AuthService.LoginA
 | M0.2 | EF Core 8 + Npgsql wired to Postgres. Empty `InitialCreate` migration auto-applied on startup via `MigrateAsync()`. Verified: migration applied, `/health` 200, DB schema-only. | `Data/ApplicationDbContext.cs`, `Data/DesignTimeDbContextFactory.cs`, `Data/Migrations/*_InitialCreate.cs`, `Program.cs`, `TicketingSystem.Api.csproj` | 2026-07-06 |
 | M1.1 | User registration with Argon2id (Isopoh). `User` entity + unique email index + `AddUsers` migration. `POST /api/auth/register`. Verified live: 201 / 409 duplicate (case-insensitive) / 400 invalid; hash is `$argon2id$...`; `IsEmailVerified=false`. | `Models/User.cs`, `Services/AuthService.cs` (+`IAuthService`), `Controllers/AuthController.cs`, `DTOs/Auth/*`, `Data/Migrations/*_AddUsers.cs` | 2026-07-06 |
 | M1.2 | Email verification via Mailpit + MailKit. `VerificationToken` entity (single-use, 24h) + `AddVerificationTokens` migration. Register issues token+email; `GET verify-email`, `POST resend-verification`. Verified live: email in Mailpit, verify→`IsEmailVerified=t`, reuse/expired→400, resend invalidates old & new works. | `Models/VerificationToken.cs`, `Services/EmailService.cs` (+`IEmailService`), `Options/SmtpOptions.cs`, `AuthService.cs`, `AuthController.cs`, `DTOs/Auth/ResendVerificationRequest.cs`, `Data/Migrations/*_AddVerificationTokens.cs` | 2026-07-07 |
+| M1.3 | Cookie session auth (built-in `AddCookie`, `ts_session`, HttpOnly/Lax, 401/403 not redirects). `POST login` (Argon2.Verify), `POST logout`, `GET me` ([Authorize]). Verified live: verified→200+cookie, unverified→403, wrong pw / unknown→401, logout→stale cookie 401, me 200/401. | `Program.cs` (auth), `AuthController.cs`, `AuthService.cs` (LoginAsync, GetByIdAsync), `DTOs/Auth/LoginRequest.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -71,8 +71,8 @@ Next concrete step: Add cookie authentication in Program.cs + AuthService.LoginA
 │       ├── Models/{User,VerificationToken}.cs
 │       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
 │       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
-│       ├── Controllers/AuthController.cs      # register, verify-email, resend-verification
-│       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest}.cs
+│       ├── Controllers/AuthController.cs      # register, verify-email, resend-verification, login, logout, me
+│       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK 22
@@ -101,6 +101,9 @@ Next concrete step: Add cookie authentication in Program.cs + AuthService.LoginA
 - `POST /api/auth/register` → 201 (UserResponse) · 409 duplicate email · 400 validation (invalid email / password < 8 chars). Also issues a verification token + sends email.
 - `GET /api/auth/verify-email?token=...` → 200 (sets `IsEmailVerified=true`) · 400 invalid/used/expired
 - `POST /api/auth/resend-verification` → 200 always (generic message; invalidates prior tokens, sends new if unverified account exists)
+- `POST /api/auth/login` → 200 + `ts_session` cookie (verified) · 401 (bad creds / unknown email) · 403 (unverified)
+- `POST /api/auth/logout` → 200, clears cookie
+- `GET /api/auth/me` → 200 (UserResponse, `[Authorize]`) · 401 when not authenticated
 
 ---
 

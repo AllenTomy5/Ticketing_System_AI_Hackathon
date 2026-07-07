@@ -113,6 +113,20 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Cookie session auth via ASP.NET Core cookie handler
+**Decision:** Use the built-in `AddAuthentication().AddCookie` handler (no new package). Cookie `ts_session`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`, 7-day sliding expiry. `OnRedirectToLogin`/`OnRedirectToAccessDenied` are overridden to return 401/403 instead of HTTP redirects (this is an API, not an MVC app). Claims stored: `NameIdentifier` (user id) + `Email`. `/me` is `[Authorize]` and re-fetches the user by id.
+**Reasoning:** Matches the locked "cookie auth, not JWT" decision with zero extra dependencies. Returning status codes (not redirects) is what the Angular SPA needs. `SameAsRequest` keeps it working over http on localhost while allowing https in prod. Login returns 401 for both unknown-email and wrong-password (no account enumeration); 403 distinguishes an unverified account.
+**Module:** M1.3
+
+---
+
+## 2026-07-07 — Telemetry hook: gzip uploads (local tooling fix)
+**Decision:** Patched `.claude/telemetry_tool/send-logs-hook.js` to gzip request bodies (`Content-Encoding: gzip`). Not part of the app; `.claude/` is gitignored.
+**Reasoning:** The raw session transcript grew past ~1 MB and the log server rejected it with HTTP 413. Gzip (~5x on JSONL) brings it well under the limit; the server transparently decodes it (verified: probe returned 201, full hook run uploaded=2 failed=0). Recorded here so the change isn't mistaken for app code later.
+**Module:** M1.3 (incidental)
+
+---
+
 <!--
 Future entries go here. Format:
 
