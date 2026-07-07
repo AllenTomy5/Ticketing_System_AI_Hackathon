@@ -19,8 +19,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Epic> Epics => Set<Epic>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
-
-    // Added per module: M5.1 Comments
+    public DbSet<Comment> Comments => Set<Comment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,6 +84,25 @@ public class ApplicationDbContext : DbContext
 
             entity.HasIndex(t => t.TeamId);
             entity.HasIndex(t => t.EpicId);
+        });
+
+        modelBuilder.Entity<Comment>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Body).IsRequired().HasMaxLength(4000);
+            entity.HasIndex(c => c.TicketId);
+
+            // Comments cascade-delete with their ticket.
+            entity.HasOne(c => c.Ticket)
+                  .WithMany()
+                  .HasForeignKey(c => c.TicketId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            // Never cascade-delete via the author (users are never hard-deleted anyway).
+            entity.HasOne(c => c.Author)
+                  .WithMany()
+                  .HasForeignKey(c => c.AuthorId)
+                  .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

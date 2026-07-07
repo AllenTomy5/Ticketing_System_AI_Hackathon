@@ -174,7 +174,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] GET ticket detail includes comments array
   - [ ] Adding a comment does not change ticket's `ModifiedAt`
   - [ ] No PUT or DELETE endpoints exist for comments
-- **Status:** [ ]
+- **Status:** [x] *(all verified live incl. cascade-delete with ticket; PUT/DELETE return 404 — no such endpoints)*
 
 ---
 

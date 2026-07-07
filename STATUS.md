@@ -8,27 +8,25 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M4.2 complete — Phase 4 done)
-- **Current module:** M5.1 — Comments API
-- **Overall progress:** 11 / 17 modules complete
-- **Last commit:** *(pending — commit M4.2 after this update)*
+- **Last updated:** 2026-07-07 (M5.1 complete)
+- **Current module:** M5.2 — Comments Angular component
+- **Overall progress:** 12 / 17 modules complete
+- **Last commit:** *(pending — commit M5.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M5.1 — Comments API
+Module: M5.2 — Comments Angular component
 Started: <not yet started>
 Checklist:
-  [ ] Models/Comment.cs (Id, TicketId FK cascade, AuthorId FK->User, Body, CreatedAt) + DbSet + migration
-  [ ] POST /api/tickets/{ticketId}/comments -> 201 (author = current user from cookie)
-  [ ] Comments returned as part of ticket detail (extend TicketResponse or add GET) — MODULES says "GET comments returned as part of ticket detail"
-  [ ] Comments immutable: NO PUT/DELETE endpoints
-  [ ] Adding a comment does NOT change ticket ModifiedAt
-  [ ] Comment cascade-deletes with its ticket (already Ticket delete just removes ticket; add cascade on Comment->Ticket)
-Blockers / open questions: "GET comments as part of ticket detail" — extend TicketResponse to include comments[] on GET /api/tickets/{id}? Or add GET /api/tickets/{id}/comments? MODULES.md says returned as part of ticket detail. Lean: add comments[] to the single-ticket GET response (GET /api/tickets/{id}) and also expose GET /api/tickets/{ticketId}/comments for the frontend. Author identity from cookie (ClaimTypes.NameIdentifier).
-Next concrete step: Comment entity + cascade + migration; CommentsController POST + GET; include comments in ticket detail; ensure ticket ModifiedAt untouched.
+  [ ] Comments section on the ticket detail (ticket-form edit view): show author email, timestamp, body
+  [ ] Add-comment form: submit -> POST, refresh list; no edit/delete UI
+  [ ] CommentsService (GET + POST /api/tickets/{ticketId}/comments) + Comment model
+  [ ] Comments only shown in EDIT mode (ticket must exist); hidden on create
+Blockers / open questions: The ticket detail is the TicketFormComponent (edit mode). Add a comments panel below the form, visible only when isEdit. Load comments via the ticket detail response (already includes comments[]) or a dedicated CommentsService GET. Lean: CommentsService for load+post; render list + add form under the form when editing.
+Next concrete step: Comment model + CommentsService; add comments panel to ticket-form (edit mode) with list + add form.
 ```
 
 ---
@@ -48,6 +46,7 @@ Next concrete step: Comment entity + cascade + migration; CommentsController POS
 | M3.2 | Epics Angular screens. `EpicsService` + epics-list at `/teams/:teamId/epics`, reached via "Epics" button on team rows. Create/edit dialog, confirm-delete, 409→snackbar (reuses M2.2 patterns). Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/epics/**`, `app.routes.ts`, `teams-list.{ts,html}` | 2026-07-07 |
 | M4.1 | Tickets API. `Ticket` entity + `TicketType`/`TicketState` string enums + `AddTickets` migration. CRUD `/api/tickets` with teamId/epicId/state/type filters; PUT field-compare (ModifiedAt only advances on real change); epic-team constraint→400; invalid enum→400. Completed ticket delete-guards in Teams/Epics. Verified live: all above incl. identical-PUT no-op and changed-PUT advance. | `Models/{Ticket,TicketType,TicketState}.cs`, `Controllers/TicketsController.cs`, `DTOs/Tickets/*`, `{Teams,Epics}Controller.cs` (guards), `Data/Migrations/*_AddTickets.cs` | 2026-07-07 |
 | M4.2 | Ticket UI. Team-scoped tickets list at `/teams/:teamId/tickets` (via "Tickets" button) as entry point; unified `TicketFormComponent` for create (`/tickets/new`) + edit (`/tickets/:id`) with team/epic/type/state selectors; team change clears epic; delete w/ confirm; 400→snackbar. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/**`, `app.routes.ts`, `teams-list.html` | 2026-07-07 |
+| M5.1 | Comments API. `Comment` entity (TicketId FK Cascade, AuthorId FK Restrict) + `AddComments` migration. `POST`/`GET /api/tickets/{ticketId}/comments` (immutable — no PUT/DELETE); author from cookie; comment POST leaves ticket ModifiedAt untouched. `GET /api/tickets/{id}` now returns `TicketDetailResponse` with `comments[]`. Verified live: 201, comments in detail, ModifiedAt unchanged, cascade-delete (2→0), no PUT/DELETE. | `Models/Comment.cs`, `Controllers/CommentsController.cs`, `DTOs/Comments/*`, `DTOs/Tickets/TicketDetailResponse.cs`, `TicketsController.cs`, `Data/Migrations/*_AddComments.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -74,15 +73,16 @@ Next concrete step: Comment entity + cascade + migration; CommentsController POS
 │       ├── Data/
 │       │   ├── ApplicationDbContext.cs        # DbSets: User, VerificationToken, Team, Epic, Ticket + config
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # ...AddTeams, AddEpics, AddTickets + snapshot
-│       ├── Models/{User,VerificationToken,Team,Epic,Ticket,TicketType,TicketState}.cs
+│       │   └── Migrations/                    # ...AddTeams, AddEpics, AddTickets, AddComments + snapshot
+│       ├── Models/{User,VerificationToken,Team,Epic,Ticket,TicketType,TicketState,Comment}.cs
 │       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
 │       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
-│       ├── Controllers/{AuthController,TeamsController,EpicsController,TicketsController}.cs
+│       ├── Controllers/{AuthController,TeamsController,EpicsController,TicketsController,CommentsController}.cs
 │       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
 │       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
 │       ├── DTOs/Epics/{CreateEpicRequest,UpdateEpicRequest,EpicResponse}.cs
-│       ├── DTOs/Tickets/{CreateTicketRequest,UpdateTicketRequest,TicketResponse}.cs
+│       ├── DTOs/Tickets/{CreateTicketRequest,UpdateTicketRequest,TicketResponse,TicketDetailResponse}.cs
+│       ├── DTOs/Comments/{CreateCommentRequest,CommentResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK/animations 21 (aligned)
@@ -128,6 +128,7 @@ Next concrete step: Comment entity + cascade + migration; CommentsController POS
 - **Team** (`Models/Team.cs`): `Id` (Guid, PK), `Name` (string, unique index, trimmed, max 100), `CreatedAt` (DateTime UTC).
 - **Epic** (`Models/Epic.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `Name` (string, max 100, unique per `(TeamId,Name)`), `CreatedAt` (DateTime UTC).
 - **Ticket** (`Models/Ticket.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `EpicId` (Guid?, FK→Epic, Restrict, nullable), `Title` (string, max 200), `Description` (string?, max 4000), `Type` (enum→string: Bug/Task/Story), `State` (enum→string: Backlog/Todo/InProgress/InReview/Done), `CreatedAt`, `ModifiedAt` (advances only on real field change).
+- **Comment** (`Models/Comment.cs`): `Id` (Guid, PK), `TicketId` (Guid, FK→Ticket, **Cascade**), `AuthorId` (Guid, FK→User, Restrict), `Body` (string, max 4000), `CreatedAt`. Immutable.
 
 ---
 
@@ -155,7 +156,12 @@ Next concrete step: Comment entity + cascade + migration; CommentsController POS
   - `GET /api/tickets/{id}` → 200 · 404
   - `POST /api/tickets` → 201 (defaults State=Backlog) · 400 (invalid enum / epic-team mismatch / bad team|epic ref)
   - `PUT /api/tickets/{id}` → 200 (ModifiedAt advances only if a field changed) · 400 · 404
-  - `DELETE /api/tickets/{id}` → 204 · 404
+  - `DELETE /api/tickets/{id}` → 204 · 404 (cascades to its comments)
+  - `GET /api/tickets/{id}` returns `TicketDetailResponse` including `comments[]`
+- **Comments** (all `[Authorize]`, immutable):
+  - `GET /api/tickets/{ticketId}/comments` → 200 · 404 (unknown ticket)
+  - `POST /api/tickets/{ticketId}/comments` → 201 (author from cookie; does NOT change ticket ModifiedAt) · 404
+  - no PUT/DELETE (return 404)
 
 ---
 

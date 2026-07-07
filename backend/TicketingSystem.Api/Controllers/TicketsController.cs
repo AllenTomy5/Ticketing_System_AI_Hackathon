@@ -60,12 +60,23 @@ public class TicketsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(TicketDetailResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var ticket = await _db.Tickets.FirstOrDefaultAsync(t => t.Id == id, ct);
-        return ticket is null ? NotFound() : Ok(TicketResponse.FromEntity(ticket));
+        if (ticket is null)
+        {
+            return NotFound();
+        }
+
+        var comments = await _db.Comments
+            .Include(c => c.Author)
+            .Where(c => c.TicketId == id)
+            .OrderBy(c => c.CreatedAt)
+            .ToListAsync(ct);
+
+        return Ok(TicketDetailResponse.FromEntity(ticket, comments));
     }
 
     [HttpPost]

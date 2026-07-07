@@ -176,6 +176,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Comments: immutable, author from cookie, ticket detail carries comments
+**Decision:** `Comment` (TicketId FK Cascade, AuthorId FK Restrict, Body, CreatedAt). Endpoints: `POST` and `GET /api/tickets/{ticketId}/comments` only — no PUT/DELETE (immutable). Author is taken from the session cookie (`ClaimTypes.NameIdentifier`), not the request body. The POST deliberately touches only the `Comments` set, never the `Ticket`, so the ticket's `ModifiedAt` is unaffected. `GET /api/tickets/{id}` now returns a `TicketDetailResponse` that includes `comments[]` (with author email); the list endpoint still returns the lean `TicketResponse`.
+**Reasoning:** Matches the spec (immutable comments, comment doesn't bump ticket ModifiedAt, comments shown on ticket detail). Author-from-cookie prevents spoofing. Separate detail vs list DTOs keep list payloads lean while giving the detail view everything it needs.
+**Module:** M5.1
+
+---
+
 <!--
 Future entries go here. Format:
 
