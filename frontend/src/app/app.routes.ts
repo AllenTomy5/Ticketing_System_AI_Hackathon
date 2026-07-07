@@ -46,5 +46,8 @@ export const routes: Routes = [
     loadComponent: () => import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
   },
   { path: '', pathMatch: 'full', redirectTo: 'teams' },
-  { path: '**', redirectTo: 'teams' },
+  {
+    path: '**',
+    loadComponent: () => import('./shared/not-found/not-found').then((m) => m.NotFoundComponent),
+  },
 ];

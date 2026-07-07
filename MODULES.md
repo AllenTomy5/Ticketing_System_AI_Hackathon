@@ -229,7 +229,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] API errors show a user-readable snackbar or inline message (not browser alert)
   - [ ] Submit buttons are disabled during in-flight requests
   - [ ] Unknown routes show a 404 page
-- **Status:** [ ]
+- **Status:** [x] *(NotFoundComponent + wildcard route added; loading/empty/error states and in-flight button disabling already present from M2.2+.)*
 
 ---
 
@@ -261,6 +261,6 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
 
 ## Summary
 
-17 modules across 7 phases.
+18 modules across 7 phases. *(An earlier version of this line said "17" — the critical path below lists 18; corrected 2026-07-07.)*
 
 Critical path: M0.1 → M0.2 → M1.1 → M1.2 → M1.3 → M2.1 → M2.2 → M3.1 → M3.2 → M4.1 → M4.2 → M5.1 → M5.2 → M6.1 → M6.2 → M7.1 → M7.2 → M7.3

@@ -8,25 +8,25 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M6.2 complete — Phase 6 done)
-- **Current module:** M7.1 — Loading, empty, and error states
-- **Overall progress:** 15 / 17 modules complete
-- **Last commit:** `7e3f8bf` — M6.2: Kanban board with CDK drag-and-drop
+- **Last updated:** 2026-07-07 (M7.1 complete)
+- **Current module:** M7.2 — Automated tests
+- **Overall progress:** 16 / 18 modules complete *(plan total corrected 17→18; critical path lists 18)*
+- **Last commit:** *(pending — commit M7.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M7.1 — Loading, empty, and error states
-Started: <not yet started>
+Module: M7.2 — Automated tests
+Started: 2026-07-07 (DONE — see below; leaving here until M7.3 doc updated)
 Checklist:
-  [ ] Audit all screens for missing loading spinners / empty states / error messages
-  [ ] Disable submit buttons while requests are in-flight (prevent double-submit) — login done; check dialogs/forms
-  [ ] API errors show snackbar/inline (not browser alert) — mostly done; audit
-  [ ] Add a 404 / not-found page for unknown routes (currently ** -> /teams)
-Blockers / open questions: Most list screens already have loading/empty/error + snackbars (built that way in M2.2+). Main gaps: a dedicated 404 page (today ** redirects to /teams), and double-submit guards on the team/epic dialogs. Lean: add NotFoundComponent + wildcard route; disable dialog save buttons while in-flight; quick audit pass.
-Next concrete step: Add NotFoundComponent + wildcard route; add in-flight disabling to team/epic dialogs; audit each screen for the three states.
+  [x] Backend test project TicketingSystem.Tests (xUnit + EFCore.InMemory), added to solution
+  [x] Test: epic-team constraint -> 400 (ticket with epic from another team)
+  [x] Test: ModifiedAt field-compare (identical PUT no-op; changed PUT advances)
+  [x] Angular LoginComponent test: 401 -> "Invalid email or password." (+ 403 case)
+  [x] Fixed stale app.spec.ts; `dotnet test` (3 pass) and `ng test` (3 pass) both green
+Next concrete step: M7.3 — write the final README (quick start, env vars, SMTP switch, run tests, architecture).
 ```
 
 ---
@@ -50,6 +50,9 @@ Next concrete step: Add NotFoundComponent + wildcard route; add in-flight disabl
 | M5.2 | Comments UI + dark theme. Comments panel on the ticket edit view (`CommentsService`, list of author/timestamp/body, add-comment form, no edit/delete). Also: dark Material theme + blue→purple gradient background (global), and themed login card. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/{models/comment.model,services/comments.service}.ts`, `ticket-form.*`, `styles.scss`, `login.scss` | 2026-07-07 |
 | M6.1 | Board API. `PATCH /api/tickets/{id}/state` (body `{state}`) for drag-and-drop; validates enum (400), 404 if missing, advances ModifiedAt only when state changes (no-op otherwise). GET list already board-ready. Verified live: change→200+advance, same→no-op, invalid→400, unknown→404. No migration. | `Controllers/TicketsController.cs`, `DTOs/Tickets/PatchStateRequest.cs` | 2026-07-07 |
 | M6.2 | Kanban board at `/teams/:teamId/board` (via "Board" button). 5 CDK drag-drop columns (`cdkDropListGroup`), single-signal state with derived columns; optimistic move + `patchState` with snap-back + snackbar on failure; client-side filters (type/epic/title); card links to ticket detail. Verified: `ng build` clean, Dockerized SPA serves (200). Drag-drop not exercised in a real browser (no browser tool). | `frontend/src/app/board/board.{ts,html,scss}`, `tickets.service.ts` (patchState), `app.routes.ts`, `teams-list.html` | 2026-07-07 |
+| Auth-UI | Register (`/register`) + verify-email (`/verify-email?token=`) screens completing the browser signup flow; login cross-links. `AuthService.register/verifyEmail/resendVerification`. | `frontend/src/app/auth/{register,verify-email}/**`, `login.*`, `auth.service.ts` | 2026-07-07 |
+| M7.1 | Polish: `NotFoundComponent` + wildcard route (real 404). Other states (loading/empty/error, in-flight disabling, snackbars) already present from M2.2+. | `frontend/src/app/shared/not-found/not-found.ts`, `app.routes.ts` | 2026-07-07 |
+| M7.2 | Automated tests. Backend `TicketingSystem.Tests` (xUnit + EFCore.InMemory): epic-team→400, ModifiedAt field-compare (no-op + advance) — **3 pass**. Frontend: `LoginComponent` 401/403 error display + fixed `app.spec.ts` — **3 pass**. `dotnet test` and `ng test` both green. | `backend/TicketingSystem.Tests/*`, `TicketingSystem.slnx`, `frontend/.../login.spec.ts`, `app.spec.ts` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -122,7 +125,11 @@ Next concrete step: Add NotFoundComponent + wildcard route; add in-flight disabl
             │   ├── tickets-list/tickets-list.{ts,html,scss}  # /teams/:teamId/tickets
             │   └── ticket-form/ticket-form.{ts,html,scss}    # create+edit; team change clears epic; comments panel (edit)
             ├── board/board.{ts,html,scss}              # /teams/:teamId/board — 5-col CDK drag-drop Kanban
-            └── shared/confirm-dialog/confirm-dialog.ts # generic delete confirm
+            └── shared/
+                ├── confirm-dialog/confirm-dialog.ts    # generic delete confirm
+                └── not-found/not-found.ts              # 404 page (wildcard route)
+
+backend/TicketingSystem.Tests/  — xUnit test project (in solution): TicketsControllerTests (epic-team, ModifiedAt)
 ```
 
 *Not yet created (later modules): `backend/.../Middleware/`; frontend feature folders (`core/`, `shared/`, `auth/`, `teams/`, `epics/`, `tickets/`, `board/`).*

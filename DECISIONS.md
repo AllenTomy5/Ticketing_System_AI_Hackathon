@@ -211,6 +211,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — M7.1 polish: 404 page (other states already in place)
+**Decision:** Added a `NotFoundComponent` and changed the wildcard route from `redirectTo: 'teams'` to render it, so unknown URLs show a real 404 (with a link back to teams). The other M7.1 items were already satisfied by earlier modules: every list screen has loading spinner / empty state / error+retry, API errors surface as snackbars (not alerts), and in-flight submit buttons are disabled (login, register, ticket-form; create/edit dialogs close on submit so can't double-fire).
+**Reasoning:** No point re-adding states that were built in from M2.2 onward; the only genuine gap was the 404 page.
+**Module:** M7.1
+
+---
+
 <!--
 Future entries go here. Format:
 
