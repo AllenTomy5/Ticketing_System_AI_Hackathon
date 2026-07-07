@@ -7,6 +7,14 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),
   },
   {
+    path: 'register',
+    loadComponent: () => import('./auth/register/register').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () => import('./auth/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
+  },
+  {
     path: 'teams',
     canActivate: [authGuard],
     loadComponent: () => import('./teams/teams-list/teams-list').then((m) => m.TeamsListComponent),

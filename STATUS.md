@@ -11,7 +11,7 @@
 - **Last updated:** 2026-07-07 (M6.2 complete — Phase 6 done)
 - **Current module:** M7.1 — Loading, empty, and error states
 - **Overall progress:** 15 / 17 modules complete
-- **Last commit:** *(pending — commit M6.2 after this update)*
+- **Last commit:** `7e3f8bf` — M6.2: Kanban board with CDK drag-and-drop
 
 ---
 
@@ -101,7 +101,10 @@ Next concrete step: Add NotFoundComponent + wildcard route; add in-flight disabl
             │   ├── services/auth.service.ts            # login/logout/me + currentUser signal
             │   ├── guards/auth.guard.ts                # calls /me, redirects to /login
             │   └── interceptors/credentials.interceptor.ts   # withCredentials on all requests
-            ├── auth/login/login.{ts,html,scss}         # reactive form, 401/403 handling
+            ├── auth/
+            │   ├── login/login.{ts,html,scss}          # reactive form, 401/403 handling, link to /register
+            │   ├── register/register.{ts,html,scss}    # /register — signup + "check your email" + resend
+            │   └── verify-email/verify-email.{ts,html,scss}  # /verify-email?token= landing page
             ├── teams/
             │   ├── models/team.model.ts
             │   ├── services/teams.service.ts
@@ -184,6 +187,8 @@ Next concrete step: Add NotFoundComponent + wildcard route; add in-flight disabl
 - **`frontend/src/app/app.spec.ts`** still tests the old scaffold `App` (title signal we removed) — will fail under `ng test`. Fix/replace during M7.2 (automated tests).
 - **Frontend UI not verified in a real browser** — no browser-automation tool available this session. M2.2 verified via `ng build` + Dockerized serve + live API checks. Recommend a manual click-through (login → teams CRUD) at some point.
 - ~~Deferred delete-guards~~ — **all resolved (M4.1):** Teams DELETE blocks on epics + tickets; Epics DELETE blocks on tickets.
+- ~~No register/verify-email screens in the UI~~ — **resolved 2026-07-07:** added `/register` (signup + resend) and `/verify-email?token=` landing page; login links to register. Full signup→verify→login flow now works in the browser.
+- **Still no 404 page** — unknown routes redirect to `/teams`. Add in M7.1.
 
 *Resolved 2026-07-06: git initialized; legacy `agent.md` deleted (STATUS.md is now sole source of truth); empty `files/` folder and stale `files.zip` removed; `.gitignore` hardened to exclude `.env.local`/`.env.*.local`/`.claude/`.*
 

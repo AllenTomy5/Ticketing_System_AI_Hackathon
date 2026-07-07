@@ -1,0 +1,32 @@
+<div class="auth-page">
+  <mat-card class="auth-card">
+    @if (status() === 'verifying') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <mat-card-header>
+      <mat-card-title>Email verification</mat-card-title>
+      <mat-card-subtitle>Ticketing System</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      @switch (status()) {
+        @case ('verifying') {
+          <p>Verifying your email…</p>
+        }
+        @case ('success') {
+          <p class="ok">✓ Your email is verified. You can now sign in.</p>
+          <div class="actions">
+            <a mat-raised-button color="primary" routerLink="/login">Go to sign in</a>
+          </div>
+        }
+        @case ('error') {
+          <p class="bad">This verification link is invalid or has expired.</p>
+          <div class="actions">
+            <a mat-stroked-button routerLink="/register">Register again</a>
+            <a mat-raised-button color="primary" routerLink="/login">Go to sign in</a>
+          </div>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -204,6 +204,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Register + verify-email UI (completes the auth flow)
+**Decision:** Added `/register` (email + password + confirm, with a "check your email" success state and a resend button) and `/verify-email?token=` (reads the token, calls `GET /api/auth/verify-email`, shows verifying/success/error). Both are public routes; login links to register and vice-versa. `AuthService` gained `register`, `verifyEmail`, `resendVerification`. The verification email's link (`APP_BASE_URL/verify-email?token=`) now lands on a real page.
+**Reasoning:** Registration was API-only, and the emailed verification link pointed at a non-existent frontend route (dead-ended at the login redirect). These screens make the whole signup→verify→login flow work in the browser. Done now (outside the original M-sequence) at the user's request; overlaps M1.2/M2.2 auth-UI scope that had been deferred.
+**Module:** (enhancement; auth UI — relates to M1.2/M2.2)
+
+---
+
 <!--
 Future entries go here. Format:
 
