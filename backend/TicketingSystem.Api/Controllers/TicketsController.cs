@@ -174,6 +174,37 @@ public class TicketsController : ControllerBase
         return Ok(TicketResponse.FromEntity(ticket));
     }
 
+    /// <summary>
+    /// Fast state-only update used by the Kanban board's drag-and-drop.
+    /// No-op (does not advance ModifiedAt) when the state is unchanged.
+    /// </summary>
+    [HttpPatch("{id:guid}/state")]
+    [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PatchState(Guid id, [FromBody] PatchStateRequest request, CancellationToken ct)
+    {
+        if (!TryParseEnum<TicketState>(request.State, out var state))
+        {
+            return BadRequest(new { message = $"Invalid state '{request.State}'." });
+        }
+
+        var ticket = await _db.Tickets.FirstOrDefaultAsync(t => t.Id == id, ct);
+        if (ticket is null)
+        {
+            return NotFound();
+        }
+
+        if (ticket.State != state)
+        {
+            ticket.State = state;
+            ticket.ModifiedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+        }
+
+        return Ok(TicketResponse.FromEntity(ticket));
+    }
+
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

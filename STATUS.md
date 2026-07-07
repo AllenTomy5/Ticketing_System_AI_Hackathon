@@ -8,25 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M5.2 complete — Phase 5 done)
-- **Current module:** M6.1 — Board API support
-- **Overall progress:** 13 / 17 modules complete
-- **Last commit:** *(pending — commit M5.2 after this update)*
+- **Last updated:** 2026-07-07 (M6.1 complete)
+- **Current module:** M6.2 — Kanban board Angular screen
+- **Overall progress:** 14 / 17 modules complete
+- **Last commit:** *(pending — commit M6.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M6.1 — Board API support
+Module: M6.2 — Kanban board Angular screen
 Started: <not yet started>
 Checklist:
-  [ ] Confirm GET /api/tickets?teamId=X returns all fields needed for board cards across all states (already does — verify)
-  [ ] PATCH /api/tickets/{id}/state — fast state-only update for drag-and-drop; body { state }
-  [ ] Invalid state -> 400; unknown ticket -> 404
-  [ ] Decide: does a state-only PATCH advance ModifiedAt? (A state change IS a field change -> yes, advance ModifiedAt. Consistent with PUT field-compare.)
-Blockers / open questions: PATCH state should reuse the same "changed?" logic — if new state == current, don't advance ModifiedAt (consistent with PUT). Lean: only update + advance ModifiedAt when state actually differs.
-Next concrete step: Add PATCH /api/tickets/{id}/state to TicketsController (parse+validate enum, no-op if unchanged, else set state + ModifiedAt).
+  [ ] Board view at /teams/:teamId/board — 5 columns (Backlog, Todo, InProgress, InReview, Done)
+  [ ] Angular CDK drag-and-drop between columns (cdkDropList per column, connected)
+  [ ] On drop: optimistic move + PATCH /api/tickets/{id}/state; on PATCH failure snap card back + error snackbar
+  [ ] Filters: by type, by epic, by title search (client-side narrowing without reload)
+  [ ] Card shows title + type; link/click to ticket detail (optional)
+  [ ] Add "Board" button on team rows (like Epics/Tickets)
+Blockers / open questions: CDK DragDropModule is available (@angular/cdk v21 installed). Optimistic update: move card in signal state immediately, call PATCH; on error revert by reloading or moving back. Lean: keep per-column signal arrays; on drop use transferArrayItem, PATCH, and on error reload the board + snackbar.
+Next concrete step: BoardComponent with 5 cdkDropLists (connected), load tickets via TicketsService.list({teamId}) grouped by state, wire drop handler -> PATCH with snap-back, add filters, add Board button on team rows.
 ```
 
 ---
@@ -48,6 +50,7 @@ Next concrete step: Add PATCH /api/tickets/{id}/state to TicketsController (pars
 | M4.2 | Ticket UI. Team-scoped tickets list at `/teams/:teamId/tickets` (via "Tickets" button) as entry point; unified `TicketFormComponent` for create (`/tickets/new`) + edit (`/tickets/:id`) with team/epic/type/state selectors; team change clears epic; delete w/ confirm; 400→snackbar. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/**`, `app.routes.ts`, `teams-list.html` | 2026-07-07 |
 | M5.1 | Comments API. `Comment` entity (TicketId FK Cascade, AuthorId FK Restrict) + `AddComments` migration. `POST`/`GET /api/tickets/{ticketId}/comments` (immutable — no PUT/DELETE); author from cookie; comment POST leaves ticket ModifiedAt untouched. `GET /api/tickets/{id}` now returns `TicketDetailResponse` with `comments[]`. Verified live: 201, comments in detail, ModifiedAt unchanged, cascade-delete (2→0), no PUT/DELETE. | `Models/Comment.cs`, `Controllers/CommentsController.cs`, `DTOs/Comments/*`, `DTOs/Tickets/TicketDetailResponse.cs`, `TicketsController.cs`, `Data/Migrations/*_AddComments.cs` | 2026-07-07 |
 | M5.2 | Comments UI + dark theme. Comments panel on the ticket edit view (`CommentsService`, list of author/timestamp/body, add-comment form, no edit/delete). Also: dark Material theme + blue→purple gradient background (global), and themed login card. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/{models/comment.model,services/comments.service}.ts`, `ticket-form.*`, `styles.scss`, `login.scss` | 2026-07-07 |
+| M6.1 | Board API. `PATCH /api/tickets/{id}/state` (body `{state}`) for drag-and-drop; validates enum (400), 404 if missing, advances ModifiedAt only when state changes (no-op otherwise). GET list already board-ready. Verified live: change→200+advance, same→no-op, invalid→400, unknown→404. No migration. | `Controllers/TicketsController.cs`, `DTOs/Tickets/PatchStateRequest.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -82,7 +85,7 @@ Next concrete step: Add PATCH /api/tickets/{id}/state to TicketsController (pars
 │       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
 │       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
 │       ├── DTOs/Epics/{CreateEpicRequest,UpdateEpicRequest,EpicResponse}.cs
-│       ├── DTOs/Tickets/{CreateTicketRequest,UpdateTicketRequest,TicketResponse,TicketDetailResponse}.cs
+│       ├── DTOs/Tickets/{CreateTicketRequest,UpdateTicketRequest,TicketResponse,TicketDetailResponse,PatchStateRequest}.cs
 │       ├── DTOs/Comments/{CreateCommentRequest,CommentResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
@@ -158,6 +161,7 @@ Next concrete step: Add PATCH /api/tickets/{id}/state to TicketsController (pars
   - `GET /api/tickets/{id}` → 200 · 404
   - `POST /api/tickets` → 201 (defaults State=Backlog) · 400 (invalid enum / epic-team mismatch / bad team|epic ref)
   - `PUT /api/tickets/{id}` → 200 (ModifiedAt advances only if a field changed) · 400 · 404
+  - `PATCH /api/tickets/{id}/state` → 200 (state-only; ModifiedAt advances only if changed) · 400 invalid state · 404
   - `DELETE /api/tickets/{id}` → 204 · 404 (cascades to its comments)
   - `GET /api/tickets/{id}` returns `TicketDetailResponse` including `comments[]`
 - **Comments** (all `[Authorize]`, immutable):

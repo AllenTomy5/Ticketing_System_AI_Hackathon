@@ -200,7 +200,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] GET `/api/tickets?teamId=X` returns all tickets for a team across all states
   - [ ] PATCH `/api/tickets/{id}/state` updates state and returns 200
   - [ ] Invalid state value returns 400
-- **Status:** [ ]
+- **Status:** [x] *(PATCH /api/tickets/{id}/state added; no-op ModifiedAt when unchanged; verified 200/400/404)*
 
 ---
 

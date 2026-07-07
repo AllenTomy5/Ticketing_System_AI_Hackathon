@@ -190,6 +190,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Board: PATCH state endpoint with no-op ModifiedAt
+**Decision:** `PATCH /api/tickets/{id}/state` (body `{ state }`) for drag-and-drop. Validates the enum (400), 404 if missing, and — consistent with the PUT field-compare rule — only advances `ModifiedAt` when the state actually changes. `GET /api/tickets?teamId=` already returns all card fields, so no GET change needed.
+**Reasoning:** A dedicated lightweight endpoint keeps drag-drop fast and avoids sending the whole ticket. Keeping the no-op ModifiedAt behavior consistent with PUT prevents spurious timestamp bumps from redundant drops onto the same column.
+**Module:** M6.1
+
+---
+
 <!--
 Future entries go here. Format:
 
