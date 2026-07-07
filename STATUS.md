@@ -8,26 +8,26 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M1.3 complete — Phase 1 done)
-- **Current module:** M2.1 — Teams API
-- **Overall progress:** 5 / 17 modules complete
-- **Last commit:** *(pending — commit M1.3 after this update)*
+- **Last updated:** 2026-07-07 (M2.1 complete)
+- **Current module:** M2.2 — Teams Angular screens
+- **Overall progress:** 6 / 17 modules complete
+- **Last commit:** *(pending — commit M2.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M2.1 — Teams API
+Module: M2.2 — Teams Angular screens
 Started: <not yet started>
 Checklist:
-  [ ] Models/Team.cs (Id, Name unique, CreatedAt) + DbSet + unique name index + migration
-  [ ] Controllers/TeamsController.cs [Authorize] — GET list, POST, PUT {id}, DELETE {id}
-  [ ] DTOs/Teams/ (CreateTeamRequest, UpdateTeamRequest, TeamResponse)
-  [ ] DELETE blocked with 409 if team has epics or tickets (guard — note: Epics/Tickets tables don't exist until M3.1/M4.1, so guard is a no-op stub now; wire fully when those land)
-  [ ] Duplicate team name -> 409; all endpoints require auth (401 without cookie)
-Blockers / open questions: Delete-guard references Epics/Tickets which don't exist yet. Decide: stub the guard now and complete it in M3.1/M4.1, or add a TODO. Lean: implement name-uniqueness + auth now, add the epic/ticket guard as a clearly-marked TODO tied to M3.1/M4.1.
-Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsController CRUD with [Authorize]
+  [ ] core/ — auth guard (redirect to login if unauthenticated), HTTP setup with withCredentials:true, auth service (login/logout/me)
+  [ ] teams/ — list page, create/edit dialog, delete with confirmation
+  [ ] 409 on delete shows readable message (not browser alert); 409 on duplicate name handled
+  [ ] Route guard: unauthenticated user redirected to login
+  [ ] Angular Material components; SCSS
+Blockers / open questions: This is the FIRST frontend module — the Angular app is still the bare `ng new` scaffold (empty routes). Need auth screens (login/register/verify) too, or at least login, before teams screens are reachable. MODULES.md scopes M2.2 to teams + auth guard; login screen may need to come first or be built alongside. Confirm scope with user: build minimal login UI as part of M2.2, or treat auth screens as implied prerequisite.
+Next concrete step: Set up Angular core (HTTP withCredentials, auth service, guard) + a minimal login screen, then Teams list/dialog
 ```
 
 ---
@@ -41,6 +41,7 @@ Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsControl
 | M1.1 | User registration with Argon2id (Isopoh). `User` entity + unique email index + `AddUsers` migration. `POST /api/auth/register`. Verified live: 201 / 409 duplicate (case-insensitive) / 400 invalid; hash is `$argon2id$...`; `IsEmailVerified=false`. | `Models/User.cs`, `Services/AuthService.cs` (+`IAuthService`), `Controllers/AuthController.cs`, `DTOs/Auth/*`, `Data/Migrations/*_AddUsers.cs` | 2026-07-06 |
 | M1.2 | Email verification via Mailpit + MailKit. `VerificationToken` entity (single-use, 24h) + `AddVerificationTokens` migration. Register issues token+email; `GET verify-email`, `POST resend-verification`. Verified live: email in Mailpit, verify→`IsEmailVerified=t`, reuse/expired→400, resend invalidates old & new works. | `Models/VerificationToken.cs`, `Services/EmailService.cs` (+`IEmailService`), `Options/SmtpOptions.cs`, `AuthService.cs`, `AuthController.cs`, `DTOs/Auth/ResendVerificationRequest.cs`, `Data/Migrations/*_AddVerificationTokens.cs` | 2026-07-07 |
 | M1.3 | Cookie session auth (built-in `AddCookie`, `ts_session`, HttpOnly/Lax, 401/403 not redirects). `POST login` (Argon2.Verify), `POST logout`, `GET me` ([Authorize]). Verified live: verified→200+cookie, unverified→403, wrong pw / unknown→401, logout→stale cookie 401, me 200/401. | `Program.cs` (auth), `AuthController.cs`, `AuthService.cs` (LoginAsync, GetByIdAsync), `DTOs/Auth/LoginRequest.cs` | 2026-07-07 |
+| M2.1 | Teams CRUD API ([Authorize], controller-direct). `Team` entity + unique name index + `AddTeams` migration. GET list/{id}, POST, PUT, DELETE. Verified live: 401 without cookie, 201/200/204/404, duplicate name→409. Delete epic/ticket guard stubbed (TODO for M3.1/M4.1). | `Models/Team.cs`, `Controllers/TeamsController.cs`, `DTOs/Teams/*`, `Data/Migrations/*_AddTeams.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -65,14 +66,15 @@ Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsControl
 │       ├── TicketingSystem.Api.csproj   # net8.0 + Npgsql.EFCore 8.0.11 + EFCore.Design 8.0.11
 │       ├── Program.cs            # DbContext + MigrateAsync on startup, CORS, MapGet /health
 │       ├── Data/
-│       │   ├── ApplicationDbContext.cs        # DbSet<User>, DbSet<VerificationToken> + config
+│       │   ├── ApplicationDbContext.cs        # DbSets: User, VerificationToken, Team + config
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens + snapshot
-│       ├── Models/{User,VerificationToken}.cs
+│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens, AddTeams + snapshot
+│       ├── Models/{User,VerificationToken,Team}.cs
 │       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
 │       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
-│       ├── Controllers/AuthController.cs      # register, verify-email, resend-verification, login, logout, me
+│       ├── Controllers/{AuthController,TeamsController}.cs
 │       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
+│       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK 22
@@ -92,6 +94,7 @@ Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsControl
 
 - **User** (`Models/User.cs`): `Id` (Guid, PK), `Email` (string, unique index, normalized lowercase, max 320), `PasswordHash` (string, Argon2id), `IsEmailVerified` (bool, default false), `CreatedAt` (DateTime UTC).
 - **VerificationToken** (`Models/VerificationToken.cs`): `Id` (Guid, PK), `UserId` (Guid, FK→User, cascade), `Token` (string, unique index, hex, max 128), `ExpiresAt` (DateTime UTC), `IsUsed` (bool), `CreatedAt` (DateTime UTC). Single-use, 24h lifetime.
+- **Team** (`Models/Team.cs`): `Id` (Guid, PK), `Name` (string, unique index, trimmed, max 100), `CreatedAt` (DateTime UTC).
 
 ---
 
@@ -104,6 +107,11 @@ Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsControl
 - `POST /api/auth/login` → 200 + `ts_session` cookie (verified) · 401 (bad creds / unknown email) · 403 (unverified)
 - `POST /api/auth/logout` → 200, clears cookie
 - `GET /api/auth/me` → 200 (UserResponse, `[Authorize]`) · 401 when not authenticated
+- **Teams** (all `[Authorize]`, 401 without cookie):
+  - `GET /api/teams` → 200 (list) · `GET /api/teams/{id}` → 200 · 404
+  - `POST /api/teams` → 201 · 409 duplicate name
+  - `PUT /api/teams/{id}` → 200 · 404 · 409 duplicate name
+  - `DELETE /api/teams/{id}` → 204 · 404 (epic/ticket 409 guard TODO — M3.1/M4.1)
 
 ---
 
@@ -111,6 +119,7 @@ Next concrete step: Create Models/Team.cs + DbSet + migration, then TeamsControl
 
 - **Solution file is `TicketingSystem.slnx`**, not `TicketingSystem.sln` as shown in CLAUDE.md/MODULES.md — the new SDK-generated format. Backend Dockerfile references the `.csproj` directly, so this doesn't affect the Docker build.
 - **Angular is v21, Material/CDK v22** (installed with `--legacy-peer-deps`). CLAUDE.md only says "latest", so not a true conflict — recorded for clarity.
+- **M2.1 Teams DELETE epic/ticket 409 guard is stubbed** (TODO in `TeamsController.Delete`). Epics/Tickets tables don't exist until M3.1/M4.1. Must be completed then, and the M2.1 acceptance criterion re-verified.
 
 ---
 

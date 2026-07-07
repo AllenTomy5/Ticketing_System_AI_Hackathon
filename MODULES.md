@@ -88,7 +88,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] All endpoints require authentication (401 if no cookie)
   - [ ] DELETE with existing epics/tickets returns 409 with descriptive message
   - [ ] Team name must be unique — duplicate returns 409
-- **Status:** [ ]
+- **Status:** [x] *(delete-guard for epics/tickets stubbed as TODO — completes in M3.1/M4.1)*
 
 ---
 

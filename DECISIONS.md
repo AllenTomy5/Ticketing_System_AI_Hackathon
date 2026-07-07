@@ -127,6 +127,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Teams: controller-direct DbContext, delete-guard deferred
+**Decision:** `TeamsController` uses `ApplicationDbContext` directly (no `TeamService`) — MODULES.md lists no service for M2.1 and the CRUD is trivial. Team names are trimmed and unique (unique index + pre-check + `DbUpdateException` fallback). The DELETE epic/ticket 409 guard is **stubbed with a TODO** because the Epics/Tickets tables don't exist until M3.1/M4.1.
+**Reasoning:** Avoids over-engineering simple CRUD; the auth flow keeps its service layer where the logic is non-trivial. The delete-guard cannot be implemented or tested before its dependency tables exist; the TODO in `TeamsController.Delete` and STATUS.md Known Deviations track it so it isn't forgotten.
+**Module:** M2.1
+
+---
+
 <!--
 Future entries go here. Format:
 
