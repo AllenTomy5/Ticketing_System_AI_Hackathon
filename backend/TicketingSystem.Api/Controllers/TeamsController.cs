@@ -110,15 +110,15 @@ public class TeamsController : ControllerBase
             return NotFound();
         }
 
-        // Block deletion while epics reference this team (M3.1).
+        // Block deletion while epics or tickets reference this team.
         if (await _db.Epics.AnyAsync(e => e.TeamId == id, ct))
         {
             return Conflict(new { message = "Team has epics and cannot be deleted." });
         }
-
-        // TODO (M4.1): also block when tickets reference this team, once Tickets exists:
-        //   if (await _db.Tickets.AnyAsync(t => t.TeamId == id, ct))
-        //       return Conflict(new { message = "Team has tickets and cannot be deleted." });
+        if (await _db.Tickets.AnyAsync(t => t.TeamId == id, ct))
+        {
+            return Conflict(new { message = "Team has tickets and cannot be deleted." });
+        }
 
         _db.Teams.Remove(team);
         await _db.SaveChangesAsync(ct);

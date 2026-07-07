@@ -162,6 +162,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Tickets: string enums, field-compare ModifiedAt, epic-team validation
+**Decision:** `TicketType` {Bug,Task,Story} and `TicketState` {Backlog,Todo,InProgress,InReview,Done} stored as strings via `HasConversion<string>()`. DTOs accept type/state as strings and parse with a case-insensitive `TryParseEnum` (+`Enum.IsDefined`) → 400 on invalid. PUT compares every field (TeamId, EpicId, Title, Description, Type, State) and only advances `ModifiedAt` when something changed. Epic-team constraint validated on create AND update (epic must belong to the ticket's team) → 400. New tickets default to `Backlog` and set `ModifiedAt = CreatedAt`. Ticket→Team and Ticket→Epic FKs are `Restrict`. Completed the deferred ticket delete-guards in Teams (409 if tickets) and Epics (409 if tickets).
+**Reasoning:** String enums are readable in the DB and robust to reordering. Explicit parse gives clean 400s (per acceptance) rather than opaque model-binding errors. Field-compare satisfies the "no-op save must not bump ModifiedAt" requirement. Validating epic-team on both paths prevents cross-team epics via create or later edit.
+**Module:** M4.1
+
+---
+
 <!--
 Future entries go here. Format:
 

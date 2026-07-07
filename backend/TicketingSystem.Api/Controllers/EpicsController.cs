@@ -122,10 +122,11 @@ public class EpicsController : ControllerBase
             return NotFound();
         }
 
-        // TODO (M4.1): block deletion with 409 when tickets reference this epic.
-        // The Tickets table does not exist yet:
-        //   if (await _db.Tickets.AnyAsync(t => t.EpicId == id, ct))
-        //       return Conflict(new { message = "Epic has tickets and cannot be deleted." });
+        // Block deletion while tickets reference this epic.
+        if (await _db.Tickets.AnyAsync(t => t.EpicId == id, ct))
+        {
+            return Conflict(new { message = "Epic has tickets and cannot be deleted." });
+        }
 
         _db.Epics.Remove(epic);
         await _db.SaveChangesAsync(ct);

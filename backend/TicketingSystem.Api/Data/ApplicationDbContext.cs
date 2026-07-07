@@ -18,8 +18,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Epic> Epics => Set<Epic>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
 
-    // Added per module: M4.1 Tickets, M5.1 Comments
+    // Added per module: M5.1 Comments
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -61,6 +62,29 @@ public class ApplicationDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.TeamId)
                   .OnDelete(DeleteBehavior.Restrict); // 409 guard enforced in controller
+        });
+
+        modelBuilder.Entity<Ticket>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Title).IsRequired().HasMaxLength(200);
+            entity.Property(t => t.Description).HasMaxLength(4000);
+            // Store enums as readable strings (robust to reordering).
+            entity.Property(t => t.Type).HasConversion<string>().HasMaxLength(20);
+            entity.Property(t => t.State).HasConversion<string>().HasMaxLength(20);
+
+            entity.HasOne(t => t.Team)
+                  .WithMany()
+                  .HasForeignKey(t => t.TeamId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(t => t.Epic)
+                  .WithMany()
+                  .HasForeignKey(t => t.EpicId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(t => t.TeamId);
+            entity.HasIndex(t => t.EpicId);
         });
     }
 }

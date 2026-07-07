@@ -8,28 +8,27 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M3.2 complete — Phase 3 done)
-- **Current module:** M4.1 — Tickets API
-- **Overall progress:** 9 / 17 modules complete
-- **Last commit:** *(pending — commit M3.2 after this update)*
+- **Last updated:** 2026-07-07 (M4.1 complete)
+- **Current module:** M4.2 — Ticket detail and edit Angular screen
+- **Overall progress:** 10 / 17 modules complete
+- **Last commit:** *(pending — commit M4.1 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M4.1 — Tickets API
+Module: M4.2 — Ticket detail and edit Angular screen
 Started: <not yet started>
 Checklist:
-  [ ] Models/Ticket.cs (Id, TeamId FK, EpicId FK nullable, Title, Description, Type enum, State enum, ModifiedAt, CreatedAt) + DbSet + migration
-  [ ] 5-state workflow enum: Backlog -> Todo -> InProgress -> InReview -> Done
-  [ ] Controllers/TicketsController.cs [Authorize] — GET /api/tickets (filter teamId/epicId/state/type), GET {id}, POST, PUT, DELETE
-  [ ] PUT field-compare: identical values do NOT advance ModifiedAt; changed values DO
-  [ ] Epic-team constraint: ticket.epic must belong to ticket.team -> 400 if violated
-  [ ] Invalid state/type -> 400
-  [ ] ALSO complete deferred ticket delete-guards: Teams DELETE 409 if tickets exist; Epics DELETE 409 if tickets exist
-Blockers / open questions: Enum storage — store as string (readable in DB, robust to reordering) vs int. Lean: store as string via EF HasConversion<string>(). Ticket type values: define (e.g. Bug, Task, Story) — confirm set from requirements/plan.
-Next concrete step: Create Ticket entity + enums (string-converted) + migration; then TicketsController with field-compare + epic-team validation; then wire ticket delete-guards.
+  [ ] tickets/ — service (GET list w/ filters, GET {id}, POST, PUT, DELETE), Ticket model + Type/State enums (string unions)
+  [ ] Ticket detail page: all fields, type badge, state selector, epic selector
+  [ ] Inline edit form; save -> PUT
+  [ ] Changing team clears epic selection (frontend enforcement of epic-team constraint)
+  [ ] Only offer valid states in the selector (the 5 workflow states)
+  [ ] Route + navigation (from where? tickets not yet listed anywhere in UI — likely reached from board M6.2, or a simple tickets list under a team). Decide entry point.
+Blockers / open questions: Navigation entry — the board (M6.2) is the primary ticket surface. For M4.2 in isolation, need at least a way to reach a ticket detail (e.g. a tickets list per team/epic, or a create-ticket form). Decide: add a minimal tickets list (under epic or team) to host create + navigation, or defer listing to the board. Lean: add a simple team-scoped tickets list now so detail/edit is reachable and testable.
+Next concrete step: Create TicketsService + ticket models/enums; decide + build the entry point (tickets list) + detail/edit screen with team/epic/state selectors.
 ```
 
 ---
@@ -47,6 +46,7 @@ Next concrete step: Create Ticket entity + enums (string-converted) + migration;
 | M2.2 | Angular frontend foundation + login + Teams UI. Standalone/signals, functional guard + credentials interceptor, Material 21. Login screen (401/403 handling), Teams list, create/edit dialog, confirm-delete, 409→snackbar. Aligned Material/CDK to v21, added @angular/animations, fixed Dockerfile. Verified: `ng build` clean, Dockerized SPA serves (200), APIs live-verified. Browser click-through not automated (no browser tool). | `frontend/src/app/{core,auth,teams,shared}/**`, `app.{config,routes,ts,html}`, `styles.scss`, `frontend/Dockerfile`, `frontend/package.json` | 2026-07-07 |
 | M3.1 | Epics API (team-scoped, [Authorize]). `Epic` entity, unique `(TeamId,Name)` index, FK Restrict, `AddEpics` migration. CRUD under `/api/teams/{teamId}/epics`. Wired Teams delete-guard for epics. Verified live: 401 no-cookie, 201/200/204/404, unknown team 404, dup name 409, team-delete-with-epic 409. Epic ticket-guard stubbed (M4.1). | `Models/Epic.cs`, `Controllers/EpicsController.cs`, `DTOs/Epics/*`, `TeamsController.cs` (guard), `Data/Migrations/*_AddEpics.cs` | 2026-07-07 |
 | M3.2 | Epics Angular screens. `EpicsService` + epics-list at `/teams/:teamId/epics`, reached via "Epics" button on team rows. Create/edit dialog, confirm-delete, 409→snackbar (reuses M2.2 patterns). Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/epics/**`, `app.routes.ts`, `teams-list.{ts,html}` | 2026-07-07 |
+| M4.1 | Tickets API. `Ticket` entity + `TicketType`/`TicketState` string enums + `AddTickets` migration. CRUD `/api/tickets` with teamId/epicId/state/type filters; PUT field-compare (ModifiedAt only advances on real change); epic-team constraint→400; invalid enum→400. Completed ticket delete-guards in Teams/Epics. Verified live: all above incl. identical-PUT no-op and changed-PUT advance. | `Models/{Ticket,TicketType,TicketState}.cs`, `Controllers/TicketsController.cs`, `DTOs/Tickets/*`, `{Teams,Epics}Controller.cs` (guards), `Data/Migrations/*_AddTickets.cs` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -71,16 +71,17 @@ Next concrete step: Create Ticket entity + enums (string-converted) + migration;
 │       ├── TicketingSystem.Api.csproj   # net8.0 + Npgsql.EFCore 8.0.11 + EFCore.Design 8.0.11
 │       ├── Program.cs            # DbContext + MigrateAsync on startup, CORS, MapGet /health
 │       ├── Data/
-│       │   ├── ApplicationDbContext.cs        # DbSets: User, VerificationToken, Team + config
+│       │   ├── ApplicationDbContext.cs        # DbSets: User, VerificationToken, Team, Epic, Ticket + config
 │       │   ├── DesignTimeDbContextFactory.cs  # for `dotnet ef` on host
-│       │   └── Migrations/                    # InitialCreate, AddUsers, AddVerificationTokens, AddTeams, AddEpics + snapshot
-│       ├── Models/{User,VerificationToken,Team,Epic}.cs
+│       │   └── Migrations/                    # ...AddTeams, AddEpics, AddTickets + snapshot
+│       ├── Models/{User,VerificationToken,Team,Epic,Ticket,TicketType,TicketState}.cs
 │       ├── Options/SmtpOptions.cs             # bound from SMTP_* env in Program.cs
 │       ├── Services/{IAuthService,AuthService}.cs, {IEmailService,EmailService}.cs
-│       ├── Controllers/{AuthController,TeamsController,EpicsController}.cs
+│       ├── Controllers/{AuthController,TeamsController,EpicsController,TicketsController}.cs
 │       ├── DTOs/Auth/{RegisterRequest,UserResponse,ResendVerificationRequest,LoginRequest}.cs
 │       ├── DTOs/Teams/{CreateTeamRequest,UpdateTeamRequest,TeamResponse}.cs
 │       ├── DTOs/Epics/{CreateEpicRequest,UpdateEpicRequest,EpicResponse}.cs
+│       ├── DTOs/Tickets/{CreateTicketRequest,UpdateTicketRequest,TicketResponse}.cs
 │       ├── appsettings.json / appsettings.Development.json
 │       └── Properties/launchSettings.json
 └── frontend/                     # Angular 21, Material/CDK/animations 21 (aligned)
@@ -120,6 +121,7 @@ Next concrete step: Create Ticket entity + enums (string-converted) + migration;
 - **VerificationToken** (`Models/VerificationToken.cs`): `Id` (Guid, PK), `UserId` (Guid, FK→User, cascade), `Token` (string, unique index, hex, max 128), `ExpiresAt` (DateTime UTC), `IsUsed` (bool), `CreatedAt` (DateTime UTC). Single-use, 24h lifetime.
 - **Team** (`Models/Team.cs`): `Id` (Guid, PK), `Name` (string, unique index, trimmed, max 100), `CreatedAt` (DateTime UTC).
 - **Epic** (`Models/Epic.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `Name` (string, max 100, unique per `(TeamId,Name)`), `CreatedAt` (DateTime UTC).
+- **Ticket** (`Models/Ticket.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `EpicId` (Guid?, FK→Epic, Restrict, nullable), `Title` (string, max 200), `Description` (string?, max 4000), `Type` (enum→string: Bug/Task/Story), `State` (enum→string: Backlog/Todo/InProgress/InReview/Done), `CreatedAt`, `ModifiedAt` (advances only on real field change).
 
 ---
 
@@ -141,7 +143,13 @@ Next concrete step: Create Ticket entity + enums (string-converted) + migration;
   - `GET /api/teams/{teamId}/epics` → 200 · 404 (unknown team) · `GET .../{id}` → 200 · 404
   - `POST /api/teams/{teamId}/epics` → 201 · 404 (unknown team) · 409 duplicate name-in-team
   - `PUT /api/teams/{teamId}/epics/{id}` → 200 · 404 · 409 duplicate
-  - `DELETE /api/teams/{teamId}/epics/{id}` → 204 · 404 (ticket 409 guard TODO — M4.1)
+  - `DELETE /api/teams/{teamId}/epics/{id}` → 204 · 404 · **409 if epic has tickets**
+- **Tickets** (all `[Authorize]`, 401 without cookie):
+  - `GET /api/tickets?teamId=&epicId=&state=&type=` → 200 (filtered) · 400 invalid state/type
+  - `GET /api/tickets/{id}` → 200 · 404
+  - `POST /api/tickets` → 201 (defaults State=Backlog) · 400 (invalid enum / epic-team mismatch / bad team|epic ref)
+  - `PUT /api/tickets/{id}` → 200 (ModifiedAt advances only if a field changed) · 400 · 404
+  - `DELETE /api/tickets/{id}` → 204 · 404
 
 ---
 
@@ -157,7 +165,7 @@ Next concrete step: Create Ticket entity + enums (string-converted) + migration;
 
 - **`frontend/src/app/app.spec.ts`** still tests the old scaffold `App` (title signal we removed) — will fail under `ng test`. Fix/replace during M7.2 (automated tests).
 - **Frontend UI not verified in a real browser** — no browser-automation tool available this session. M2.2 verified via `ng build` + Dockerized serve + live API checks. Recommend a manual click-through (login → teams CRUD) at some point.
-- **Deferred delete-guards (ticket portion):** Teams DELETE and Epics DELETE must also block (409) when *tickets* reference them — wire up in M4.1 once the Tickets table exists. (Teams→epics guard done in M3.1.)
+- ~~Deferred delete-guards~~ — **all resolved (M4.1):** Teams DELETE blocks on epics + tickets; Epics DELETE blocks on tickets.
 
 *Resolved 2026-07-06: git initialized; legacy `agent.md` deleted (STATUS.md is now sole source of truth); empty `files/` folder and stale `files.zip` removed; `.gitignore` hardened to exclude `.env.local`/`.env.*.local`/`.claude/`.*
 

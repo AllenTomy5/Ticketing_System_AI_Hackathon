@@ -146,7 +146,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Ticket with epic from different team returns 400
   - [ ] GET supports filtering by `teamId`, `epicId`, `state`, `type`
   - [ ] Invalid state/type values return 400
-- **Status:** [ ]
+- **Status:** [x] *(all verified live; ticket delete-guards for Teams & Epics now wired)*
 
 ---
 
