@@ -183,6 +183,13 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-07 — Comments UI lives on the ticket edit view
+**Decision:** The comments section (`CommentsService` + list + add-comment form) is rendered inside `TicketFormComponent`, shown only in **edit mode** (a ticket must exist). List shows author email + timestamp + body; the add form POSTs and reloads. No edit/delete controls (comments are immutable). Also gave the login card a themed accent (blue→purple top strip + gradient title + glow) to match the dark theme.
+**Reasoning:** The ticket detail *is* the edit form, so comments belong there; hiding them on create avoids posting to a non-existent ticket. Reloading after post keeps it simple and correct.
+**Module:** M5.2
+
+---
+
 <!--
 Future entries go here. Format:
 

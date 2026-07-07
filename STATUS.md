@@ -8,25 +8,25 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M5.1 complete)
-- **Current module:** M5.2 — Comments Angular component
-- **Overall progress:** 12 / 17 modules complete
-- **Last commit:** `fb6d120` — M5.1: Comments API (immutable)
+- **Last updated:** 2026-07-07 (M5.2 complete — Phase 5 done)
+- **Current module:** M6.1 — Board API support
+- **Overall progress:** 13 / 17 modules complete
+- **Last commit:** *(pending — commit M5.2 after this update)*
 
 ---
 
 ## Current Module In Progress
 
 ```
-Module: M5.2 — Comments Angular component
+Module: M6.1 — Board API support
 Started: <not yet started>
 Checklist:
-  [ ] Comments section on the ticket detail (ticket-form edit view): show author email, timestamp, body
-  [ ] Add-comment form: submit -> POST, refresh list; no edit/delete UI
-  [ ] CommentsService (GET + POST /api/tickets/{ticketId}/comments) + Comment model
-  [ ] Comments only shown in EDIT mode (ticket must exist); hidden on create
-Blockers / open questions: The ticket detail is the TicketFormComponent (edit mode). Add a comments panel below the form, visible only when isEdit. Load comments via the ticket detail response (already includes comments[]) or a dedicated CommentsService GET. Lean: CommentsService for load+post; render list + add form under the form when editing.
-Next concrete step: Comment model + CommentsService; add comments panel to ticket-form (edit mode) with list + add form.
+  [ ] Confirm GET /api/tickets?teamId=X returns all fields needed for board cards across all states (already does — verify)
+  [ ] PATCH /api/tickets/{id}/state — fast state-only update for drag-and-drop; body { state }
+  [ ] Invalid state -> 400; unknown ticket -> 404
+  [ ] Decide: does a state-only PATCH advance ModifiedAt? (A state change IS a field change -> yes, advance ModifiedAt. Consistent with PUT field-compare.)
+Blockers / open questions: PATCH state should reuse the same "changed?" logic — if new state == current, don't advance ModifiedAt (consistent with PUT). Lean: only update + advance ModifiedAt when state actually differs.
+Next concrete step: Add PATCH /api/tickets/{id}/state to TicketsController (parse+validate enum, no-op if unchanged, else set state + ModifiedAt).
 ```
 
 ---
@@ -47,6 +47,7 @@ Next concrete step: Comment model + CommentsService; add comments panel to ticke
 | M4.1 | Tickets API. `Ticket` entity + `TicketType`/`TicketState` string enums + `AddTickets` migration. CRUD `/api/tickets` with teamId/epicId/state/type filters; PUT field-compare (ModifiedAt only advances on real change); epic-team constraint→400; invalid enum→400. Completed ticket delete-guards in Teams/Epics. Verified live: all above incl. identical-PUT no-op and changed-PUT advance. | `Models/{Ticket,TicketType,TicketState}.cs`, `Controllers/TicketsController.cs`, `DTOs/Tickets/*`, `{Teams,Epics}Controller.cs` (guards), `Data/Migrations/*_AddTickets.cs` | 2026-07-07 |
 | M4.2 | Ticket UI. Team-scoped tickets list at `/teams/:teamId/tickets` (via "Tickets" button) as entry point; unified `TicketFormComponent` for create (`/tickets/new`) + edit (`/tickets/:id`) with team/epic/type/state selectors; team change clears epic; delete w/ confirm; 400→snackbar. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/**`, `app.routes.ts`, `teams-list.html` | 2026-07-07 |
 | M5.1 | Comments API. `Comment` entity (TicketId FK Cascade, AuthorId FK Restrict) + `AddComments` migration. `POST`/`GET /api/tickets/{ticketId}/comments` (immutable — no PUT/DELETE); author from cookie; comment POST leaves ticket ModifiedAt untouched. `GET /api/tickets/{id}` now returns `TicketDetailResponse` with `comments[]`. Verified live: 201, comments in detail, ModifiedAt unchanged, cascade-delete (2→0), no PUT/DELETE. | `Models/Comment.cs`, `Controllers/CommentsController.cs`, `DTOs/Comments/*`, `DTOs/Tickets/TicketDetailResponse.cs`, `TicketsController.cs`, `Data/Migrations/*_AddComments.cs` | 2026-07-07 |
+| M5.2 | Comments UI + dark theme. Comments panel on the ticket edit view (`CommentsService`, list of author/timestamp/body, add-comment form, no edit/delete). Also: dark Material theme + blue→purple gradient background (global), and themed login card. Verified: `ng build` clean, Dockerized SPA serves (200). Browser click-through not automated. | `frontend/src/app/tickets/{models/comment.model,services/comments.service}.ts`, `ticket-form.*`, `styles.scss`, `login.scss` | 2026-07-07 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -112,8 +113,9 @@ Next concrete step: Comment model + CommentsService; add comments panel to ticke
             ├── tickets/
             │   ├── models/ticket.model.ts              # Ticket + Type/State unions + constants
             │   ├── services/tickets.service.ts         # list(filters)/getById/create/update/delete
+            │   ├── models/comment.model.ts, services/comments.service.ts
             │   ├── tickets-list/tickets-list.{ts,html,scss}  # /teams/:teamId/tickets
-            │   └── ticket-form/ticket-form.{ts,html,scss}    # create+edit; team change clears epic
+            │   └── ticket-form/ticket-form.{ts,html,scss}    # create+edit; team change clears epic; comments panel (edit)
             └── shared/confirm-dialog/confirm-dialog.ts # generic delete confirm
 ```
 

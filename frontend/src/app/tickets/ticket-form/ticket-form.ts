@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatListModule } from '@angular/material/list';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TeamsService } from '../../teams/services/teams.service';
@@ -16,6 +18,8 @@ import { Team } from '../../teams/models/team.model';
 import { EpicsService } from '../../epics/services/epics.service';
 import { Epic } from '../../epics/models/epic.model';
 import { TicketsService } from '../services/tickets.service';
+import { CommentsService } from '../services/comments.service';
+import { Comment } from '../models/comment.model';
 import { TICKET_STATES, TICKET_TYPES, TicketState, TicketType } from '../models/ticket.model';
 import {
   ConfirmDialogComponent,
@@ -25,6 +29,7 @@ import {
 @Component({
   selector: 'app-ticket-form',
   imports: [
+    DatePipe,
     RouterLink,
     ReactiveFormsModule,
     MatToolbarModule,
@@ -35,6 +40,7 @@ import {
     MatButtonModule,
     MatProgressBarModule,
     MatDialogModule,
+    MatListModule,
   ],
   templateUrl: './ticket-form.html',
   styleUrl: './ticket-form.scss',
@@ -46,6 +52,7 @@ export class TicketFormComponent implements OnInit {
   private readonly teamsService = inject(TeamsService);
   private readonly epicsService = inject(EpicsService);
   private readonly ticketsService = inject(TicketsService);
+  private readonly commentsService = inject(CommentsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -61,6 +68,12 @@ export class TicketFormComponent implements OnInit {
   readonly saving = signal(false);
   readonly createdAt = signal<string | null>(null);
   readonly modifiedAt = signal<string | null>(null);
+  readonly comments = signal<Comment[]>([]);
+  readonly commentSubmitting = signal(false);
+
+  readonly commentForm = this.fb.nonNullable.group({
+    body: ['', [Validators.required, Validators.maxLength(4000)]],
+  });
 
   readonly form = this.fb.nonNullable.group({
     teamId: [this.routeTeamId, Validators.required],
@@ -98,6 +111,7 @@ export class TicketFormComponent implements OnInit {
           this.modifiedAt.set(ticket.modifiedAt);
           // Load this team's epics without wiping the just-set selection.
           this.loadEpics(ticket.teamId, ticket.epicId);
+          this.loadComments();
           this.loading.set(false);
         },
         error: () => {
@@ -160,6 +174,34 @@ export class TicketFormComponent implements OnInit {
             ? (err.error?.message ?? 'Please check the fields and try again.')
             : 'Something went wrong. Please try again.';
         this.snackBar.open(message, 'Dismiss', { duration: 5000 });
+      },
+    });
+  }
+
+  private loadComments(): void {
+    if (!this.isEdit) return;
+    this.commentsService.getForTicket(this.ticketId!).subscribe({
+      next: (comments) => this.comments.set(comments),
+      error: () => this.snackBar.open('Failed to load comments.', 'Dismiss', { duration: 4000 }),
+    });
+  }
+
+  addComment(): void {
+    if (this.commentForm.invalid || this.commentSubmitting()) {
+      this.commentForm.markAllAsTouched();
+      return;
+    }
+    this.commentSubmitting.set(true);
+    const body = this.commentForm.getRawValue().body.trim();
+    this.commentsService.add(this.ticketId!, body).subscribe({
+      next: () => {
+        this.commentForm.reset({ body: '' });
+        this.commentSubmitting.set(false);
+        this.loadComments();
+      },
+      error: () => {
+        this.commentSubmitting.set(false);
+        this.snackBar.open('Failed to add comment.', 'Dismiss', { duration: 4000 });
       },
     });
   }

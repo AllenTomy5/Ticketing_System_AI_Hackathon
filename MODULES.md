@@ -186,7 +186,7 @@ Each module: one clear goal, ~1 developer-day, explicit dependencies, files touc
   - [ ] Comments load and display on ticket detail
   - [ ] New comment form submits and refreshes list
   - [ ] No edit/delete buttons exist
-- **Status:** [ ]
+- **Status:** [x] *(comments panel on ticket edit view; add-comment form; no edit/delete UI. Build clean + serves; browser click-through not automated.)*
 
 ---
 

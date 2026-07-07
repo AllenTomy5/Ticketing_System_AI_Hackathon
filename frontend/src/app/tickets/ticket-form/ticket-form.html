@@ -78,5 +78,40 @@
         </div>
       </form>
     </mat-card>
+
+    @if (isEdit) {
+      <mat-card class="comments-card">
+        <h3>Comments</h3>
+
+        @if (comments().length === 0) {
+          <p class="empty">No comments yet.</p>
+        } @else {
+          <mat-list>
+            @for (c of comments(); track c.id) {
+              <mat-list-item lines="3">
+                <span matListItemTitle>{{ c.authorEmail }}</span>
+                <span matListItemLine class="timestamp">{{ c.createdAt | date: 'medium' }}</span>
+                <span matListItemLine class="body">{{ c.body }}</span>
+              </mat-list-item>
+            }
+          </mat-list>
+        }
+
+        <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="add-comment">
+          <mat-form-field appearance="outline">
+            <mat-label>Add a comment</mat-label>
+            <textarea matInput formControlName="body" rows="3" maxlength="4000"></textarea>
+            @if (commentForm.controls.body.touched && commentForm.controls.body.hasError('required')) {
+              <mat-error>Comment can't be empty.</mat-error>
+            }
+          </mat-form-field>
+          <div class="comment-actions">
+            <button mat-raised-button color="primary" type="submit" [disabled]="commentSubmitting()">
+              Comment
+            </button>
+          </div>
+        </form>
+      </mat-card>
+    }
   }
 </div>

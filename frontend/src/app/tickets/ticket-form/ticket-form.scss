@@ -45,3 +45,39 @@ mat-form-field {
     gap: 0;
   }
 }
+
+.comments-card {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.comments-card h3 {
+  margin: 0.5rem 0;
+}
+
+.comments-card .empty {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0.5rem 0 1rem;
+}
+
+.comments-card .timestamp {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.comments-card .body {
+  white-space: pre-wrap;
+}
+
+.add-comment {
+  margin-top: 0.5rem;
+}
+
+.add-comment mat-form-field {
+  width: 100%;
+}
+
+.comment-actions {
+  display: flex;
+  justify-content: flex-end;
+}
