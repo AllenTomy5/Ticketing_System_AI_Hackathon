@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -15,6 +15,7 @@ export class LayoutComponent {
   private readonly router = inject(Router);
 
   readonly user = this.auth.currentUser;
+  readonly userInitial = computed(() => this.user()?.email?.charAt(0) ?? '?');
 
   logout(): void {
     this.auth.logout().subscribe({

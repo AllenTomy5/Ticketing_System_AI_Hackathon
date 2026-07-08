@@ -3,11 +3,9 @@ import { RouterLink } from '@angular/router';
 import { CdkDragDrop, CdkDrag, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TicketsService } from '../tickets/services/tickets.service';
 import {
@@ -21,6 +19,7 @@ import { Team } from '../teams/models/team.model';
 import { EpicsService } from '../epics/services/epics.service';
 import { Epic } from '../epics/models/epic.model';
 import { TeamContextService } from '../core/services/team-context.service';
+import { TimeAgoPipe } from '../shared/pipes/time-ago.pipe';
 
 interface Column {
   state: TicketState;
@@ -40,11 +39,10 @@ const COLUMNS: Column[] = (['Backlog', 'Todo', 'InProgress', 'InReview', 'Done']
     CdkDrag,
     MatButtonModule,
     MatCardModule,
-    MatChipsModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatProgressSpinnerModule,
+    TimeAgoPipe,
   ],
   templateUrl: './board.html',
   styleUrl: './board.scss',
@@ -98,6 +96,11 @@ export class BoardComponent implements OnInit {
       },
       error: () => this.loadError.set(true),
     });
+  }
+
+  reload(): void {
+    const teamId = this.selectedTeamId();
+    if (teamId) this.loadBoard(teamId);
   }
 
   onTeamChange(teamId: string): void {

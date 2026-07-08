@@ -238,6 +238,31 @@ Types stay Bug/Task/Story (earlier explicit choice), not the wireframe's BUG/FEA
 
 ---
 
+## 2026-07-08 — UI modernization: design-token system + premium dark theme pass
+**Decision:** Introduced a lightweight design system in `styles.scss` as CSS custom
+properties (`--app-*`): brand gradient (blue→violet), text tiers, surface/border colors,
+semantic colors, per-ticket-type colors (Bug/Task/Story), per-workflow-state colors
+(used as board column accents), radii, shadows, and motion easing. Shared primitives
+live globally: `.data-table`, `.badge`/`.count-pill`, `.empty-state`, `.skeleton`
+shimmer, `.auth-page`/`.auth-card`, `.visually-hidden`. Key calls: (1) system font
+stack (Inter→Segoe UI→system-ui) instead of a webfont — no external request, no new
+dependency; (2) skeleton loaders replace spinners on board/tables/ticket form;
+(3) `mat-flat-button` standardized for primary actions, `mat-stroked-button` for
+secondary; (4) Epics row delete changed from the wireframe's ✕ icon button to a
+labeled "Delete" stroked button to match the Teams table (consistency over wireframe
+fidelity); (5) board cards gained a relative "time ago" stamp (new shared `TimeAgoPipe`)
+and an epic pill per the wireframe; (6) route `title`s + real `<title>` for browser tabs;
+(7) accessibility: `:focus-visible` rings, `prefers-reduced-motion` support, aria-labels
+on nav/columns, visually-hidden table action headers.
+**Reasoning:** The wireframe redesign left per-screen ad-hoc styles (duplicated table
+CSS, negative-margin form-field hacks, inconsistent buttons). Tokens + shared classes
+make every screen pull from one palette/spacing source; `subscriptSizing="dynamic"`
+replaces the margin hacks. No backend, API, or business-logic changes; `ng build`
+clean and all 3 frontend tests pass.
+**Module:** Post-plan UI enhancement (UI modernization)
+
+---
+
 <!--
 Future entries go here. Format:
 

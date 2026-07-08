@@ -1,8 +1,11 @@
 <div class="page">
   <div class="page-head">
     <div class="head-left">
-      <h1>Epics</h1>
-      <mat-form-field appearance="outline" class="team-select">
+      <div>
+        <h1 class="page-title">Epics</h1>
+        <p class="page-sub">Larger bodies of work that group a team's tickets.</p>
+      </div>
+      <mat-form-field appearance="outline" class="team-select" subscriptSizing="dynamic">
         <mat-label>Team</mat-label>
         <mat-select [value]="selectedTeamId()" (valueChange)="onTeamChange($event)">
           @for (team of teams(); track team.id) {
@@ -11,7 +14,7 @@
         </mat-select>
       </mat-form-field>
     </div>
-    <button mat-raised-button color="primary" (click)="openCreate()" [disabled]="!selectedTeamId()">
+    <button mat-flat-button color="primary" (click)="openCreate()" [disabled]="!selectedTeamId()">
       + Create epic
     </button>
   </div>
@@ -19,17 +22,25 @@
   <div class="layout">
     <mat-card class="table-card">
       @if (loading()) {
-        <div class="state"><mat-spinner diameter="40" /></div>
+        <div class="sk-rows" aria-hidden="true">
+          <div class="skeleton sk-row"></div>
+          <div class="skeleton sk-row"></div>
+          <div class="skeleton sk-row"></div>
+        </div>
       } @else if (loadError()) {
-        <div class="state"><p>Couldn't load epics.</p></div>
+        <div class="empty-state">
+          <div class="glyph" aria-hidden="true">!</div>
+          <div class="title">Couldn't load epics</div>
+          <p class="hint">Check your connection and try again.</p>
+        </div>
       } @else {
-        <table class="grid">
+        <table class="data-table">
           <thead>
             <tr>
               <th>Title</th>
               <th class="num">Tickets</th>
               <th>Created</th>
-              <th class="actions">Actions</th>
+              <th class="actions"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -37,22 +48,40 @@
               <tr>
                 <td>
                   <div class="name">{{ epic.name }}</div>
-                  <div class="desc">{{ epic.description || 'No description' }}</div>
+                  @if (epic.description) {
+                    <div class="desc">{{ epic.description }}</div>
+                  }
                 </td>
                 <td class="num">{{ epic.ticketCount }}</td>
-                <td>{{ epic.createdAt | date: 'mediumDate' }}</td>
+                <td class="muted">{{ epic.createdAt | date: 'mediumDate' }}</td>
                 <td class="actions">
                   <button mat-stroked-button (click)="openEdit(epic)">Edit</button>
-                  <button mat-icon-button (click)="confirmDelete(epic)" [disabled]="!canDelete(epic)"
-                          aria-label="Delete epic">✕</button>
+                  <button mat-stroked-button color="warn" (click)="confirmDelete(epic)"
+                          [disabled]="!canDelete(epic)">
+                    Delete
+                  </button>
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="empty">No epics yet for this team.</td></tr>
+              <tr>
+                <td colspan="4">
+                  <div class="empty-state">
+                    <div class="glyph" aria-hidden="true">◆</div>
+                    <div class="title">No epics yet for this team</div>
+                    <p class="hint">Epics help you group related tickets into a bigger goal.</p>
+                    <button mat-flat-button color="primary" class="cta" (click)="openCreate()"
+                            [disabled]="!selectedTeamId()">
+                      + Create epic
+                    </button>
+                  </div>
+                </td>
+              </tr>
             }
           </tbody>
         </table>
-        <p class="hint">Delete is disabled while tickets reference the epic.</p>
+        @if (epics().length > 0) {
+          <p class="hint-line">Delete is disabled while tickets reference the epic.</p>
+        }
       }
     </mat-card>
 
@@ -72,8 +101,8 @@
             <textarea matInput formControlName="description" rows="4" maxlength="2000"></textarea>
           </mat-form-field>
           <div class="panel-actions">
-            <button mat-stroked-button type="button" (click)="cancelPanel()">Cancel</button>
-            <button mat-raised-button color="primary" type="submit" [disabled]="saving()">Save</button>
+            <button mat-button type="button" (click)="cancelPanel()">Cancel</button>
+            <button mat-flat-button color="primary" type="submit" [disabled]="saving()">Save</button>
           </div>
         </form>
       </mat-card>

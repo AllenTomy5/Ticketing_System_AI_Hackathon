@@ -8,10 +8,10 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-08 (wireframe UI redesign deployed)
-- **Current module:** — (build plan complete; post-plan UI redesign done)
-- **Overall progress:** 18 / 18 modules complete + wireframe UI redesign
-- **Last commit:** `32bf521` — feat(ui): wireframe redesign — global nav, tables, two-panel ticket
+- **Last updated:** 2026-07-08 (UI modernization / design-system pass)
+- **Current module:** — (build plan complete; post-plan UI redesign + modernization done)
+- **Overall progress:** 18 / 18 modules complete + wireframe UI redesign + UI modernization
+- **Last commit:** `40a99ae` — feat(ui): design-token system + premium dark theme modernization
 
 ---
 
@@ -56,6 +56,7 @@ Possible follow-ups (not in the original plan):
 | M7.1 | Polish: `NotFoundComponent` + wildcard route (real 404). Other states (loading/empty/error, in-flight disabling, snackbars) already present from M2.2+. | `frontend/src/app/shared/not-found/not-found.ts`, `app.routes.ts` | 2026-07-07 |
 | M7.2 | Automated tests. Backend `TicketingSystem.Tests` (xUnit + EFCore.InMemory): epic-team→400, ModifiedAt field-compare (no-op + advance) — **3 pass**. Frontend: `LoginComponent` 401/403 error display + fixed `app.spec.ts` — **3 pass**. `dotnet test` and `ng test` both green. | `backend/TicketingSystem.Tests/*`, `TicketingSystem.slnx`, `frontend/.../login.spec.ts`, `app.spec.ts` | 2026-07-07 |
 | M7.3 | Final README: quick start, first-use (register→Mailpit→verify→login), env var table, SMTP switch to relay1 (no-auth for @dataart.com), test commands, API overview, project structure. | `README.md` | 2026-07-07 |
+| UI-modernization | Design-token system (`--app-*` CSS vars: brand gradient, type/state colors, surfaces, radii, shadows) + shared primitives (`.data-table`, `.badge`, `.count-pill`, `.empty-state`, `.skeleton`, `.auth-*`). All screens restyled: nav brand mark + avatar menu, board column accents + card badges/time-ago + skeletons, tables unified w/ hover + rich empty states, two-panel ticket w/ avatar comments, auth cards unified, 404. Route titles, focus-visible rings, reduced-motion. Frontend-only; `ng build` clean, 3/3 tests pass. | `styles.scss`, `index.html`, `app.routes.ts`, `layout/*`, `board/*`, `tickets/ticket-form/*`, `teams/*`, `epics/*`, `auth/*`, `shared/{pipes/time-ago.pipe.ts,not-found,confirm-dialog}` | 2026-07-08 |
 
 *Note: M0.1's "all containers start via `docker compose up --build`" was reported working in `agent.md` on 2026-06-29 but was **not** re-verified during this reconciliation pass. All required scaffold files are present on disk.*
 
@@ -98,7 +99,7 @@ Possible follow-ups (not in the original plan):
     ├── Dockerfile                # node:20-alpine, `ng serve` (no --disable-host-check)
     ├── package.json / angular.json / tsconfig*.json
     └── src/
-        ├── main.ts / index.html / styles.scss (Material theme)
+        ├── main.ts / index.html / styles.scss (Material theme + `--app-*` design tokens + shared UI primitives)
         ├── environments/ (environment.ts [apiBaseUrl], environment.prod.ts)
         └── app/
             ├── app.{ts,html,config,routes,scss,spec}   # routes: /login, /teams (guarded), ** -> teams
@@ -129,6 +130,7 @@ Possible follow-ups (not in the original plan):
             ├── board/board.{ts,html,scss}              # /board — team dropdown + filter bar + 5-col CDK drag-drop Kanban (relabeled columns)
             └── shared/
                 ├── confirm-dialog/confirm-dialog.ts    # generic delete confirm
+                ├── pipes/time-ago.pipe.ts              # relative timestamps (board cards, comments)
                 └── not-found/not-found.ts              # 404 page (wildcard route)
 
 backend/TicketingSystem.Tests/  — xUnit test project (in solution): TicketsControllerTests (epic-team, ModifiedAt)

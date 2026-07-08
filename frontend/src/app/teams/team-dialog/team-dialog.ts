@@ -33,7 +33,7 @@ export interface TeamDialogData {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button mat-button type="button" [mat-dialog-close]="null">Cancel</button>
-        <button mat-raised-button color="primary" type="submit" [disabled]="form.invalid">
+        <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">
           Save
         </button>
       </mat-dialog-actions>
