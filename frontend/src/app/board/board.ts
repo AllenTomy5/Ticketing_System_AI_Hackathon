@@ -1,12 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  CdkDragDrop,
-  CdkDrag,
-  CdkDropList,
-  CdkDropListGroup,
-} from '@angular/cdk/drag-drop';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { RouterLink } from '@angular/router';
+import { CdkDragDrop, CdkDrag, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
@@ -16,22 +10,26 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TicketsService } from '../tickets/services/tickets.service';
-import { Ticket, TICKET_STATES, TICKET_TYPES, TicketState } from '../tickets/models/ticket.model';
+import {
+  Ticket,
+  TICKET_TYPES,
+  TicketState,
+  stateLabel,
+} from '../tickets/models/ticket.model';
+import { TeamsService } from '../teams/services/teams.service';
+import { Team } from '../teams/models/team.model';
 import { EpicsService } from '../epics/services/epics.service';
 import { Epic } from '../epics/models/epic.model';
+import { TeamContextService } from '../core/services/team-context.service';
 
 interface Column {
   state: TicketState;
   label: string;
 }
 
-const COLUMNS: Column[] = [
-  { state: 'Backlog', label: 'Backlog' },
-  { state: 'Todo', label: 'To Do' },
-  { state: 'InProgress', label: 'In Progress' },
-  { state: 'InReview', label: 'In Review' },
-  { state: 'Done', label: 'Done' },
-];
+const COLUMNS: Column[] = (['Backlog', 'Todo', 'InProgress', 'InReview', 'Done'] as TicketState[]).map(
+  (state) => ({ state, label: stateLabel(state) }),
+);
 
 @Component({
   selector: 'app-board',
@@ -40,7 +38,6 @@ const COLUMNS: Column[] = [
     CdkDropListGroup,
     CdkDropList,
     CdkDrag,
-    MatToolbarModule,
     MatButtonModule,
     MatCardModule,
     MatChipsModule,
@@ -54,18 +51,21 @@ const COLUMNS: Column[] = [
 })
 export class BoardComponent implements OnInit {
   private readonly ticketsService = inject(TicketsService);
+  private readonly teamsService = inject(TeamsService);
   private readonly epicsService = inject(EpicsService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly teamContext = inject(TeamContextService);
   private readonly snackBar = inject(MatSnackBar);
 
-  readonly teamId = this.route.snapshot.paramMap.get('teamId')!;
   readonly columns = COLUMNS;
   readonly types = TICKET_TYPES;
 
+  readonly teams = signal<Team[]>([]);
   readonly tickets = signal<Ticket[]>([]);
   readonly epics = signal<Epic[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal(false);
+
+  readonly selectedTeamId = this.teamContext.selectedTeamId;
 
   // Filters
   readonly typeFilter = signal<string>('');
@@ -84,18 +84,36 @@ export class BoardComponent implements OnInit {
     );
   });
 
+  readonly visibleCount = computed(() => this.filtered().length);
+
   ngOnInit(): void {
-    this.load();
-    this.epicsService.getAll(this.teamId).subscribe({
-      next: (epics) => this.epics.set(epics),
-      error: () => this.epics.set([]),
+    this.teamsService.getAll().subscribe({
+      next: (teams) => {
+        this.teams.set(teams);
+        const current = this.selectedTeamId();
+        const valid = current && teams.some((t) => t.id === current);
+        const teamId = valid ? current : (teams[0]?.id ?? null);
+        this.teamContext.setTeam(teamId);
+        if (teamId) this.loadBoard(teamId);
+      },
+      error: () => this.loadError.set(true),
     });
   }
 
-  load(): void {
+  onTeamChange(teamId: string): void {
+    this.teamContext.setTeam(teamId);
+    this.epicFilter.set('');
+    this.loadBoard(teamId);
+  }
+
+  private loadBoard(teamId: string): void {
     this.loading.set(true);
     this.loadError.set(false);
-    this.ticketsService.list({ teamId: this.teamId }).subscribe({
+    this.epicsService.getAll(teamId).subscribe({
+      next: (epics) => this.epics.set(epics),
+      error: () => this.epics.set([]),
+    });
+    this.ticketsService.list({ teamId }).subscribe({
       next: (tickets) => {
         this.tickets.set(tickets);
         this.loading.set(false);
@@ -111,22 +129,24 @@ export class BoardComponent implements OnInit {
     return this.filtered().filter((t) => t.state === state);
   }
 
-  dropListIds = COLUMNS.map((c) => `col-${c.state}`);
+  epicName(epicId: string | null): string | null {
+    if (!epicId) return null;
+    return this.epics().find((e) => e.id === epicId)?.name ?? null;
+  }
+
+  clearFilters(): void {
+    this.typeFilter.set('');
+    this.epicFilter.set('');
+    this.titleQuery.set('');
+  }
 
   drop(event: CdkDragDrop<TicketState>, targetState: TicketState): void {
     const ticket = event.item.data as Ticket;
-    if (ticket.state === targetState) {
-      return; // dropped back in the same column — nothing to persist
-    }
-
+    if (ticket.state === targetState) return;
     const previousState = ticket.state;
-
-    // Optimistic move.
     this.setTicketState(ticket.id, targetState);
-
     this.ticketsService.patchState(ticket.id, targetState).subscribe({
       error: () => {
-        // Snap back and inform the user.
         this.setTicketState(ticket.id, previousState);
         this.snackBar.open('Could not move the ticket. Reverted.', 'Dismiss', { duration: 4000 });
       },
@@ -135,17 +155,5 @@ export class BoardComponent implements OnInit {
 
   private setTicketState(id: string, state: TicketState): void {
     this.tickets.update((list) => list.map((t) => (t.id === id ? { ...t, state } : t)));
-  }
-
-  onTypeFilter(value: string): void {
-    this.typeFilter.set(value);
-  }
-
-  onEpicFilter(value: string): void {
-    this.epicFilter.set(value);
-  }
-
-  onTitleQuery(value: string): void {
-    this.titleQuery.set(value);
   }
 }

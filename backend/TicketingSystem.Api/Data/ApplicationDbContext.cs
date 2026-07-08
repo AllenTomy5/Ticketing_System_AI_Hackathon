@@ -55,6 +55,7 @@ public class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Description).HasMaxLength(2000);
             // Name unique within a team (not globally).
             entity.HasIndex(e => new { e.TeamId, e.Name }).IsUnique();
             entity.HasOne(e => e.Team)

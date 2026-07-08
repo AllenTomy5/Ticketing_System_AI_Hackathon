@@ -1,17 +1,63 @@
-.content {
-  max-width: 720px;
+.page {
+  max-width: 1100px;
   margin: 1.5rem auto;
-  padding: 0 1rem;
+  padding: 0 1.5rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.back {
+  text-decoration: none;
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 600;
+}
+
+.back:hover {
+  color: var(--mat-sys-on-surface);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.ticket-heading {
+  margin: 0.25rem 0 1rem;
+}
+
+.two-col {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.form-card {
+  flex: 1;
+  padding: 1rem 1.25rem;
+}
+
+.comments-card {
+  width: 360px;
+  flex-shrink: 0;
+  padding: 1rem 1.25rem;
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.5rem;
 }
 
-mat-form-field {
+.form-card mat-form-field {
   width: 100%;
 }
 
@@ -24,35 +70,22 @@ mat-form-field {
   flex: 1;
 }
 
-.meta {
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.8125rem;
-  margin: 0 0 0.5rem;
-}
-
-.actions {
+.comments-head {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
-.spacer {
-  flex: 1 1 auto;
+.comments-head h3 {
+  margin: 0;
 }
 
-@media (max-width: 560px) {
-  .row {
-    flex-direction: column;
-    gap: 0;
-  }
-}
-
-.comments-card {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem 1rem;
-}
-
-.comments-card h3 {
-  margin: 0.5rem 0;
+.comments-head .count {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
 }
 
 .comments-card .empty {
@@ -80,4 +113,17 @@ mat-form-field {
 .comment-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .two-col {
+    flex-direction: column;
+  }
+  .comments-card {
+    width: 100%;
+  }
+  .row {
+    flex-direction: column;
+    gap: 0;
+  }
 }

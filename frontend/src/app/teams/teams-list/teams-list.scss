@@ -1,22 +1,23 @@
-.spacer {
-  flex: 1 1 auto;
-}
-
-.content {
-  max-width: 720px;
+.page {
+  max-width: 1000px;
   margin: 1.5rem auto;
-  padding: 0 1rem;
+  padding: 0 1.5rem;
 }
 
-.header-row {
+.page-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
-.header-row h2 {
+.page-head h1 {
   margin: 0;
+}
+
+.sub {
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .state {
@@ -25,10 +26,78 @@
   align-items: center;
   gap: 1rem;
   padding: 2rem;
-  text-align: center;
 }
 
-.row-actions {
-  display: inline-flex;
-  gap: 0.25rem;
+.table-card {
+  padding: 0.5rem 1rem 1rem;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.grid th,
+.grid td {
+  text-align: left;
+  padding: 0.85rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.grid thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.grid .num {
+  text-align: right;
+  width: 90px;
+}
+
+.grid .name {
+  font-weight: 600;
+}
+
+.grid .actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 190px;
+}
+
+.grid .actions button {
+  margin-left: 0.4rem;
+}
+
+.grid .empty {
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+  padding: 1.5rem;
+}
+
+.hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.create-card {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.create-card h3 {
+  margin: 0 0 0.5rem;
+}
+
+.create-card form {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.create-card mat-form-field {
+  flex: 1;
+  max-width: 420px;
 }

@@ -1,56 +1,52 @@
-<mat-toolbar color="primary">
-  <button mat-button [routerLink]="['/teams', routeTeamId, 'tickets']">← Tickets</button>
-  <span>{{ isEdit ? 'Edit ticket' : 'New ticket' }}</span>
-</mat-toolbar>
+<div class="page">
+  <div class="head">
+    <a class="back" routerLink="/board">← Back to board</a>
+    <span class="spacer"></span>
+    @if (isEdit) {
+      <button mat-stroked-button color="warn" (click)="confirmDelete()">Delete</button>
+    }
+    <button mat-raised-button color="primary" (click)="save()" [disabled]="saving()">
+      {{ isEdit ? 'Save' : 'Create' }}
+    </button>
+  </div>
 
-<div class="content">
+  @if (isEdit) {
+    <p class="meta">
+      Created {{ createdAt() | date: 'medium' }} · Modified {{ modifiedAt() | date: 'medium' }}
+    </p>
+  }
+  <h1 class="ticket-heading">{{ isEdit ? (form.controls.title.value || 'Ticket') : 'New ticket' }}</h1>
+
   @if (loading()) {
     <mat-progress-bar mode="indeterminate" />
   } @else {
-    <mat-card>
-      <form [formGroup]="form" (ngSubmit)="save()">
-        <mat-form-field appearance="outline">
-          <mat-label>Title</mat-label>
-          <input matInput formControlName="title" maxlength="200" />
-          @if (form.controls.title.touched && form.controls.title.hasError('required')) {
-            <mat-error>Title is required.</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Description</mat-label>
-          <textarea matInput formControlName="description" rows="4" maxlength="4000"></textarea>
-        </mat-form-field>
-
-        <div class="row">
-          <mat-form-field appearance="outline">
-            <mat-label>Type</mat-label>
-            <mat-select formControlName="type">
-              @for (t of types; track t) {
-                <mat-option [value]="t">{{ t }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>State</mat-label>
-            <mat-select formControlName="state">
-              @for (s of states; track s) {
-                <mat-option [value]="s">{{ s }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="row">
-          <mat-form-field appearance="outline">
-            <mat-label>Team</mat-label>
-            <mat-select formControlName="teamId">
-              @for (team of teams(); track team.id) {
-                <mat-option [value]="team.id">{{ team.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+    <div class="two-col">
+      <mat-card class="form-card">
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <div class="row">
+            <mat-form-field appearance="outline">
+              <mat-label>Team</mat-label>
+              <mat-select formControlName="teamId">
+                @for (team of teams(); track team.id) {
+                  <mat-option [value]="team.id">{{ team.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Type</mat-label>
+              <mat-select formControlName="type">
+                @for (t of types; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>State</mat-label>
+              <mat-select formControlName="state">
+                @for (s of states; track s) {
+                  <mat-option [value]="s">{{ stateLabel(s) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
 
           <mat-form-field appearance="outline">
             <mat-label>Epic (optional)</mat-label>
@@ -61,57 +57,57 @@
               }
             </mat-select>
           </mat-form-field>
-        </div>
 
-        @if (isEdit) {
-          <p class="meta">Created {{ createdAt() }} · Last modified {{ modifiedAt() }}</p>
-        }
-
-        <div class="actions">
-          @if (isEdit) {
-            <button mat-button type="button" color="warn" (click)="confirmDelete()">Delete</button>
-          }
-          <span class="spacer"></span>
-          <button mat-raised-button color="primary" type="submit" [disabled]="saving()">
-            {{ isEdit ? 'Save' : 'Create' }}
-          </button>
-        </div>
-      </form>
-    </mat-card>
-
-    @if (isEdit) {
-      <mat-card class="comments-card">
-        <h3>Comments</h3>
-
-        @if (comments().length === 0) {
-          <p class="empty">No comments yet.</p>
-        } @else {
-          <mat-list>
-            @for (c of comments(); track c.id) {
-              <mat-list-item lines="3">
-                <span matListItemTitle>{{ c.authorEmail }}</span>
-                <span matListItemLine class="timestamp">{{ c.createdAt | date: 'medium' }}</span>
-                <span matListItemLine class="body">{{ c.body }}</span>
-              </mat-list-item>
-            }
-          </mat-list>
-        }
-
-        <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="add-comment">
           <mat-form-field appearance="outline">
-            <mat-label>Add a comment</mat-label>
-            <textarea matInput formControlName="body" rows="3" maxlength="4000"></textarea>
-            @if (commentForm.controls.body.touched && commentForm.controls.body.hasError('required')) {
-              <mat-error>Comment can't be empty.</mat-error>
+            <mat-label>Title</mat-label>
+            <input matInput formControlName="title" maxlength="200" />
+            @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+              <mat-error>Title is required.</mat-error>
             }
           </mat-form-field>
-          <div class="comment-actions">
-            <button mat-raised-button color="primary" type="submit" [disabled]="commentSubmitting()">
-              Comment
-            </button>
-          </div>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Body</mat-label>
+            <textarea matInput formControlName="description" rows="6" maxlength="4000"></textarea>
+          </mat-form-field>
         </form>
       </mat-card>
-    }
+
+      @if (isEdit) {
+        <mat-card class="comments-card">
+          <div class="comments-head">
+            <h3>Comments</h3>
+            <span class="count">{{ comments().length }}</span>
+          </div>
+
+          @if (comments().length === 0) {
+            <p class="empty">No comments yet.</p>
+          } @else {
+            <mat-list>
+              @for (c of comments(); track c.id) {
+                <mat-list-item lines="3">
+                  <span matListItemTitle>{{ c.authorEmail }}</span>
+                  <span matListItemLine class="timestamp">{{ c.createdAt | date: 'short' }}</span>
+                  <span matListItemLine class="body">{{ c.body }}</span>
+                </mat-list-item>
+              }
+            </mat-list>
+          }
+
+          <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="add-comment">
+            <mat-form-field appearance="outline">
+              <mat-label>Add comment</mat-label>
+              <textarea matInput formControlName="body" rows="3" maxlength="4000"
+                        placeholder="Write a comment…"></textarea>
+            </mat-form-field>
+            <div class="comment-actions">
+              <button mat-raised-button color="primary" type="submit" [disabled]="commentSubmitting()">
+                Post comment
+              </button>
+            </div>
+          </form>
+        </mat-card>
+      }
+    </div>
   }
 </div>

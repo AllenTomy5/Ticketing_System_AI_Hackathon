@@ -1,14 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AuthService } from '../../core/services/auth.service';
 import { TeamsService } from '../services/teams.service';
 import { Team } from '../models/team.model';
 import { TeamDialogComponent, TeamDialogData } from '../team-dialog/team-dialog';
@@ -20,11 +20,12 @@ import {
 @Component({
   selector: 'app-teams-list',
   imports: [
-    RouterLink,
-    MatToolbarModule,
+    DatePipe,
+    ReactiveFormsModule,
     MatButtonModule,
-    MatListModule,
     MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
     MatProgressSpinnerModule,
     MatDialogModule,
   ],
@@ -33,14 +34,18 @@ import {
 })
 export class TeamsListComponent implements OnInit {
   private readonly teamsService = inject(TeamsService);
-  private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly router = inject(Router);
 
   readonly teams = signal<Team[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal(false);
+  readonly showCreate = signal(false);
+  readonly creating = signal(false);
+  readonly nameControl = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(100)],
+  });
 
   ngOnInit(): void {
     this.load();
@@ -61,26 +66,38 @@ export class TeamsListComponent implements OnInit {
     });
   }
 
-  openCreate(): void {
-    const ref = this.dialog.open(TeamDialogComponent, {
-      data: {} satisfies TeamDialogData,
-    });
-    ref.afterClosed().subscribe((name: string | null) => {
-      if (!name) return;
-      this.teamsService.create(name).subscribe({
-        next: () => {
-          this.snackBar.open('Team created.', 'Dismiss', { duration: 3000 });
-          this.load();
-        },
-        error: (err: HttpErrorResponse) => this.handleWriteError(err),
-      });
+  canDelete(team: Team): boolean {
+    return team.ticketCount === 0 && team.epicCount === 0;
+  }
+
+  toggleCreate(): void {
+    this.showCreate.update((v) => !v);
+    this.nameControl.reset('');
+  }
+
+  submitCreate(): void {
+    if (this.nameControl.invalid || this.creating()) {
+      this.nameControl.markAsTouched();
+      return;
+    }
+    this.creating.set(true);
+    this.teamsService.create(this.nameControl.value.trim()).subscribe({
+      next: () => {
+        this.creating.set(false);
+        this.showCreate.set(false);
+        this.nameControl.reset('');
+        this.snackBar.open('Team created.', 'Dismiss', { duration: 3000 });
+        this.load();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.creating.set(false);
+        this.handleWriteError(err);
+      },
     });
   }
 
   openEdit(team: Team): void {
-    const ref = this.dialog.open(TeamDialogComponent, {
-      data: { team } satisfies TeamDialogData,
-    });
+    const ref = this.dialog.open(TeamDialogComponent, { data: { team } satisfies TeamDialogData });
     ref.afterClosed().subscribe((name: string | null) => {
       if (!name || name === team.name) return;
       this.teamsService.update(team.id, name).subscribe({
@@ -94,6 +111,7 @@ export class TeamsListComponent implements OnInit {
   }
 
   confirmDelete(team: Team): void {
+    if (!this.canDelete(team)) return;
     const ref = this.dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete team',
@@ -110,13 +128,6 @@ export class TeamsListComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => this.handleWriteError(err),
       });
-    });
-  }
-
-  logout(): void {
-    this.auth.logout().subscribe({
-      next: () => this.router.navigate(['/login']),
-      error: () => this.router.navigate(['/login']),
     });
   }
 

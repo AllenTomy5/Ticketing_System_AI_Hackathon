@@ -25,7 +25,14 @@ public class TeamsController : ControllerBase
     {
         var teams = await _db.Teams
             .OrderBy(t => t.Name)
-            .Select(t => TeamResponse.FromEntity(t))
+            .Select(t => new TeamResponse
+            {
+                Id = t.Id,
+                Name = t.Name,
+                CreatedAt = t.CreatedAt,
+                EpicCount = _db.Epics.Count(e => e.TeamId == t.Id),
+                TicketCount = _db.Tickets.Count(x => x.TeamId == t.Id),
+            })
             .ToListAsync(ct);
         return Ok(teams);
     }

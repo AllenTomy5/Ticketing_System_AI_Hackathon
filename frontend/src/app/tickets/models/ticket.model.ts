@@ -10,6 +10,22 @@ export const TICKET_STATES: readonly TicketState[] = [
   'Done',
 ];
 
+/**
+ * Display labels for states (wireframe naming). The wire values stay the
+ * backend enum names; only the UI text changes.
+ */
+export const STATE_LABELS: Record<TicketState, string> = {
+  Backlog: 'New',
+  Todo: 'Ready for Implementation',
+  InProgress: 'In Progress',
+  InReview: 'Ready for Acceptance',
+  Done: 'Done',
+};
+
+export function stateLabel(state: TicketState): string {
+  return STATE_LABELS[state] ?? state;
+}
+
 export interface Ticket {
   id: string;
   teamId: string;

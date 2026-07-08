@@ -8,10 +8,10 @@
 
 ## Snapshot
 
-- **Last updated:** 2026-07-07 (M7.3 complete — 🎉 ALL 18 MODULES DONE)
-- **Current module:** — (build plan complete; maintenance/polish only)
-- **Overall progress:** 18 / 18 modules complete
-- **Last commit:** `8c31a18` — M7.3: Final README
+- **Last updated:** 2026-07-08 (wireframe UI redesign deployed)
+- **Current module:** — (build plan complete; post-plan UI redesign done)
+- **Overall progress:** 18 / 18 modules complete + wireframe UI redesign
+- **Last commit:** *(pending — commit the redesign after this update)*
 
 ---
 
@@ -104,9 +104,11 @@ Possible follow-ups (not in the original plan):
             ├── app.{ts,html,config,routes,scss,spec}   # routes: /login, /teams (guarded), ** -> teams
             ├── core/
             │   ├── models/user.model.ts
-            │   ├── services/auth.service.ts            # login/logout/me + currentUser signal
+            │   ├── services/auth.service.ts            # login/logout/me + register/verify + currentUser signal
+            │   ├── services/team-context.service.ts    # selectedTeamId signal (localStorage) for Board/Epics dropdowns
             │   ├── guards/auth.guard.ts                # calls /me, redirects to /login
             │   └── interceptors/credentials.interceptor.ts   # withCredentials on all requests
+            ├── layout/layout.{ts,html,scss}            # global top-nav shell (brand, Board/Teams/Epics tabs, user menu) wrapping child routes
             ├── auth/
             │   ├── login/login.{ts,html,scss}          # reactive form, 401/403 handling, link to /register
             │   ├── register/register.{ts,html,scss}    # /register — signup + "check your email" + resend
@@ -114,20 +116,17 @@ Possible follow-ups (not in the original plan):
             ├── teams/
             │   ├── models/team.model.ts
             │   ├── services/teams.service.ts
-            │   ├── teams-list/teams-list.{ts,html,scss} # rows link to /teams/:id/epics
-            │   └── team-dialog/team-dialog.ts          # create/edit dialog (inline template)
+            │   ├── teams-list/teams-list.{ts,html,scss} # /teams — table (counts) + inline create; delete disabled when non-empty
+            │   └── team-dialog/team-dialog.ts          # edit dialog (inline template)
             ├── epics/
-            │   ├── models/epic.model.ts
-            │   ├── services/epics.service.ts           # team-scoped CRUD
-            │   ├── epics-list/epics-list.{ts,html,scss} # route /teams/:teamId/epics
-            │   └── epic-dialog/epic-dialog.ts
+            │   ├── models/epic.model.ts                 # + description, ticketCount
+            │   ├── services/epics.service.ts            # team-scoped CRUD (create/update take description)
+            │   └── epics-list/epics-list.{ts,html,scss}  # /epics — team dropdown + table + side create/edit panel
             ├── tickets/
-            │   ├── models/ticket.model.ts              # Ticket + Type/State unions + constants
-            │   ├── services/tickets.service.ts         # list(filters)/getById/create/update/delete
-            │   ├── models/comment.model.ts, services/comments.service.ts
-            │   ├── tickets-list/tickets-list.{ts,html,scss}  # /teams/:teamId/tickets
-            │   └── ticket-form/ticket-form.{ts,html,scss}    # create+edit; team change clears epic; comments panel (edit)
-            ├── board/board.{ts,html,scss}              # /teams/:teamId/board — 5-col CDK drag-drop Kanban
+            │   ├── models/ticket.model.ts               # Ticket + Type/State unions + STATE_LABELS map
+            │   ├── models/comment.model.ts, services/{tickets,comments}.service.ts
+            │   └── ticket-form/ticket-form.{ts,html,scss}    # /tickets/new|:id — two-panel (form + comments)
+            ├── board/board.{ts,html,scss}              # /board — team dropdown + filter bar + 5-col CDK drag-drop Kanban (relabeled columns)
             └── shared/
                 ├── confirm-dialog/confirm-dialog.ts    # generic delete confirm
                 └── not-found/not-found.ts              # 404 page (wildcard route)
@@ -144,7 +143,7 @@ backend/TicketingSystem.Tests/  — xUnit test project (in solution): TicketsCon
 - **User** (`Models/User.cs`): `Id` (Guid, PK), `Email` (string, unique index, normalized lowercase, max 320), `PasswordHash` (string, Argon2id), `IsEmailVerified` (bool, default false), `CreatedAt` (DateTime UTC).
 - **VerificationToken** (`Models/VerificationToken.cs`): `Id` (Guid, PK), `UserId` (Guid, FK→User, cascade), `Token` (string, unique index, hex, max 128), `ExpiresAt` (DateTime UTC), `IsUsed` (bool), `CreatedAt` (DateTime UTC). Single-use, 24h lifetime.
 - **Team** (`Models/Team.cs`): `Id` (Guid, PK), `Name` (string, unique index, trimmed, max 100), `CreatedAt` (DateTime UTC).
-- **Epic** (`Models/Epic.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `Name` (string, max 100, unique per `(TeamId,Name)`), `CreatedAt` (DateTime UTC).
+- **Epic** (`Models/Epic.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `Name` (string, max 100, unique per `(TeamId,Name)`), `Description` (string?, max 2000), `CreatedAt` (DateTime UTC). *(`TeamResponse`/`EpicResponse` also expose ticket/epic counts on the list endpoints.)*
 - **Ticket** (`Models/Ticket.cs`): `Id` (Guid, PK), `TeamId` (Guid, FK→Team, Restrict), `EpicId` (Guid?, FK→Epic, Restrict, nullable), `Title` (string, max 200), `Description` (string?, max 4000), `Type` (enum→string: Bug/Task/Story), `State` (enum→string: Backlog/Todo/InProgress/InReview/Done), `CreatedAt`, `ModifiedAt` (advances only on real field change).
 - **Comment** (`Models/Comment.cs`): `Id` (Guid, PK), `TicketId` (Guid, FK→Ticket, **Cascade**), `AuthorId` (Guid, FK→User, Restrict), `Body` (string, max 4000), `CreatedAt`. Immutable.
 

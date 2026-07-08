@@ -218,6 +218,26 @@ Format: date, decision, brief reasoning, which module it came up in.
 
 ---
 
+## 2026-07-08 — Wireframe UI redesign (post-plan enhancement)
+**Decision:** Restructured the frontend to match the wireframes in
+`Hackathon_Ticketing_System_Requirements_v4.docx`, keeping the dark blue-purple theme.
+Key changes: (1) a global top-nav shell (`layout/`) with TICKET TRACKER brand +
+Board/Teams/Epics tabs + user menu, replacing per-page toolbars and the old team-first
+navigation; (2) a shared `TeamContextService` (selectedTeamId signal + localStorage) so
+Board and Epics pick a team via a dropdown; (3) Teams and Epics rebuilt as tables with
+counts and delete-disabled-when-nonempty; Epics gains an inline side create/edit panel;
+(4) ticket detail rebuilt as a two-panel form+comments view; (5) board relabeled columns
+via display-only `STATE_LABELS` (New / Ready for Implementation / In Progress / Ready for
+Acceptance / Done) over unchanged enum values. Backend gained `Epic.Description`
+(migration `AddEpicDescription`) and ticket/epic **counts** on `TeamResponse`/`EpicResponse`.
+Removed the now-orphaned `tickets-list` and `epic-dialog` components.
+**Reasoning:** User asked for the wireframe look; confirmed the nav model and display-only
+state relabeling. Counts + epic description were required by the wireframe tables/panels.
+Types stay Bug/Task/Story (earlier explicit choice), not the wireframe's BUG/FEATURE.
+**Module:** Post-plan UI enhancement
+
+---
+
 <!--
 Future entries go here. Format:
 

@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -20,7 +19,14 @@ import { Epic } from '../../epics/models/epic.model';
 import { TicketsService } from '../services/tickets.service';
 import { CommentsService } from '../services/comments.service';
 import { Comment } from '../models/comment.model';
-import { TICKET_STATES, TICKET_TYPES, TicketState, TicketType } from '../models/ticket.model';
+import {
+  TICKET_STATES,
+  TICKET_TYPES,
+  TicketState,
+  TicketType,
+  stateLabel,
+} from '../models/ticket.model';
+import { TeamContextService } from '../../core/services/team-context.service';
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -32,15 +38,14 @@ import {
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
-    MatToolbarModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
     MatProgressBarModule,
-    MatDialogModule,
     MatListModule,
+    MatDialogModule,
   ],
   templateUrl: './ticket-form.html',
   styleUrl: './ticket-form.scss',
@@ -55,11 +60,12 @@ export class TicketFormComponent implements OnInit {
   private readonly commentsService = inject(CommentsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly teamContext = inject(TeamContextService);
 
-  readonly routeTeamId = this.route.snapshot.paramMap.get('teamId')!;
   readonly ticketId = this.route.snapshot.paramMap.get('ticketId');
   readonly isEdit = this.ticketId !== null && this.ticketId !== 'new';
 
+  readonly stateLabel = stateLabel;
   readonly types = TICKET_TYPES;
   readonly states = TICKET_STATES;
   readonly teams = signal<Team[]>([]);
@@ -71,17 +77,17 @@ export class TicketFormComponent implements OnInit {
   readonly comments = signal<Comment[]>([]);
   readonly commentSubmitting = signal(false);
 
-  readonly commentForm = this.fb.nonNullable.group({
-    body: ['', [Validators.required, Validators.maxLength(4000)]],
-  });
-
   readonly form = this.fb.nonNullable.group({
-    teamId: [this.routeTeamId, Validators.required],
+    teamId: [this.teamContext.selectedTeamId() ?? '', Validators.required],
     epicId: this.fb.control<string | null>(null),
     title: ['', [Validators.required, Validators.maxLength(200)]],
     description: this.fb.nonNullable.control<string>(''),
     type: this.fb.nonNullable.control<TicketType>('Task', Validators.required),
     state: this.fb.nonNullable.control<TicketState>('Backlog', Validators.required),
+  });
+
+  readonly commentForm = this.fb.nonNullable.group({
+    body: ['', [Validators.required, Validators.maxLength(4000)]],
   });
 
   ngOnInit(): void {
@@ -90,7 +96,6 @@ export class TicketFormComponent implements OnInit {
       error: () => this.snackBar.open('Failed to load teams.', 'Dismiss', { duration: 4000 }),
     });
 
-    // When the team changes, the current epic is no longer valid.
     this.form.controls.teamId.valueChanges.subscribe((teamId) => {
       this.form.controls.epicId.setValue(null);
       this.loadEpics(teamId);
@@ -109,18 +114,19 @@ export class TicketFormComponent implements OnInit {
           });
           this.createdAt.set(ticket.createdAt);
           this.modifiedAt.set(ticket.modifiedAt);
-          // Load this team's epics without wiping the just-set selection.
+          this.teamContext.setTeam(ticket.teamId);
           this.loadEpics(ticket.teamId, ticket.epicId);
           this.loadComments();
           this.loading.set(false);
         },
         error: () => {
           this.snackBar.open('Ticket not found.', 'Dismiss', { duration: 4000 });
-          this.router.navigate(['/teams', this.routeTeamId, 'tickets']);
+          this.router.navigate(['/board']);
         },
       });
     } else {
-      this.loadEpics(this.routeTeamId);
+      const teamId = this.teamContext.selectedTeamId();
+      if (teamId) this.loadEpics(teamId);
       this.loading.set(false);
     }
   }
@@ -145,7 +151,6 @@ export class TicketFormComponent implements OnInit {
       return;
     }
     this.saving.set(true);
-
     const v = this.form.getRawValue();
     const payload = {
       teamId: v.teamId,
@@ -155,17 +160,16 @@ export class TicketFormComponent implements OnInit {
       type: v.type,
       state: v.state,
     };
-
     const request$ = this.isEdit
       ? this.ticketsService.update(this.ticketId!, payload)
       : this.ticketsService.create(payload);
-
     request$.subscribe({
       next: (ticket) => {
+        this.teamContext.setTeam(ticket.teamId);
         this.snackBar.open(this.isEdit ? 'Ticket saved.' : 'Ticket created.', 'Dismiss', {
           duration: 3000,
         });
-        this.router.navigate(['/teams', ticket.teamId, 'tickets']);
+        this.router.navigate(['/board']);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
@@ -220,7 +224,7 @@ export class TicketFormComponent implements OnInit {
       this.ticketsService.delete(this.ticketId!).subscribe({
         next: () => {
           this.snackBar.open('Ticket deleted.', 'Dismiss', { duration: 3000 });
-          this.router.navigate(['/teams', this.routeTeamId, 'tickets']);
+          this.router.navigate(['/board']);
         },
         error: () => this.snackBar.open('Failed to delete ticket.', 'Dismiss', { duration: 4000 }),
       });

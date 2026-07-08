@@ -1,69 +1,86 @@
-<mat-toolbar color="primary">
-  <button mat-button routerLink="/teams">← Teams</button>
-  <span>Board</span>
-</mat-toolbar>
+<div class="page">
+  <div class="toolbar-row">
+    <mat-form-field appearance="outline" class="team-select">
+      <mat-label>Team</mat-label>
+      <mat-select [value]="selectedTeamId()" (valueChange)="onTeamChange($event)">
+        @for (team of teams(); track team.id) {
+          <mat-option [value]="team.id">{{ team.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
 
-<div class="filters">
-  <mat-form-field appearance="outline">
-    <mat-label>Type</mat-label>
-    <mat-select [value]="typeFilter()" (valueChange)="onTypeFilter($event)">
-      <mat-option value="">All types</mat-option>
-      @for (t of types; track t) {
-        <mat-option [value]="t">{{ t }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+    <span class="spacer"></span>
 
-  <mat-form-field appearance="outline">
-    <mat-label>Epic</mat-label>
-    <mat-select [value]="epicFilter()" (valueChange)="onEpicFilter($event)">
-      <mat-option value="">All epics</mat-option>
-      @for (e of epics(); track e.id) {
-        <mat-option [value]="e.id">{{ e.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="search">
-    <mat-label>Search title</mat-label>
-    <input matInput [value]="titleQuery()" (input)="onTitleQuery($any($event.target).value)" />
-  </mat-form-field>
-</div>
-
-@if (loading()) {
-  <div class="state"><mat-spinner diameter="40" /></div>
-} @else if (loadError()) {
-  <div class="state">
-    <p>Couldn't load the board.</p>
-    <button mat-stroked-button (click)="load()">Retry</button>
+    <button
+      mat-raised-button
+      color="primary"
+      [routerLink]="['/tickets', 'new']"
+      [disabled]="!selectedTeamId()"
+    >
+      + New ticket
+    </button>
   </div>
-} @else {
-  <div class="board" cdkDropListGroup>
-    @for (col of columns; track col.state) {
-      <div class="column">
-        <h3 class="column-title">{{ col.label }} <span class="count">{{ ticketsFor(col.state).length }}</span></h3>
-        <div
-          class="column-list"
-          [id]="'col-' + col.state"
-          cdkDropList
-          [cdkDropListData]="col.state"
-          (cdkDropListDropped)="drop($event, col.state)"
-        >
-          @for (ticket of ticketsFor(col.state); track ticket.id) {
-            <mat-card class="ticket-card" cdkDrag [cdkDragData]="ticket">
-              <a
-                class="ticket-title"
-                [routerLink]="['/teams', teamId, 'tickets', ticket.id]"
-              >{{ ticket.title }}</a>
-              <mat-chip-set>
-                <mat-chip disableRipple>{{ ticket.type }}</mat-chip>
-              </mat-chip-set>
-            </mat-card>
-          } @empty {
-            <p class="empty-col">—</p>
-          }
-        </div>
+
+  @if (teams().length === 0 && !loading()) {
+    <mat-card class="notice">No teams yet. Create one on the Teams tab first.</mat-card>
+  } @else {
+    <div class="filter-bar">
+      <mat-form-field appearance="outline" class="search">
+        <mat-label>Search</mat-label>
+        <input matInput placeholder="Search title…" [value]="titleQuery()"
+               (input)="titleQuery.set($any($event.target).value)" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Type</mat-label>
+        <mat-select [value]="typeFilter()" (valueChange)="typeFilter.set($event)">
+          <mat-option value="">All types</mat-option>
+          @for (t of types; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Epic</mat-label>
+        <mat-select [value]="epicFilter()" (valueChange)="epicFilter.set($event)">
+          <mat-option value="">All epics</mat-option>
+          @for (e of epics(); track e.id) { <mat-option [value]="e.id">{{ e.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <button mat-stroked-button (click)="clearFilters()">Clear</button>
+      <span class="spacer"></span>
+      <span class="count">{{ visibleCount() }} tickets</span>
+    </div>
+
+    @if (loading()) {
+      <div class="state"><mat-spinner diameter="40" /></div>
+    } @else if (loadError()) {
+      <div class="state"><p>Couldn't load the board.</p></div>
+    } @else {
+      <div class="board" cdkDropListGroup>
+        @for (col of columns; track col.state) {
+          <div class="column">
+            <h3 class="column-title">
+              <span>{{ col.label }}</span>
+              <span class="count-badge">{{ ticketsFor(col.state).length }}</span>
+            </h3>
+            <div
+              class="column-list"
+              cdkDropList
+              [cdkDropListData]="col.state"
+              (cdkDropListDropped)="drop($event, col.state)"
+            >
+              @for (ticket of ticketsFor(col.state); track ticket.id) {
+                <mat-card class="ticket-card" cdkDrag [cdkDragData]="ticket"
+                          [routerLink]="['/tickets', ticket.id]">
+                  <span class="type-badge">{{ ticket.type }}</span>
+                  <div class="ticket-title">{{ ticket.title }}</div>
+                  @if (epicName(ticket.epicId); as en) {
+                    <div class="epic">Epic: {{ en }}</div>
+                  }
+                </mat-card>
+              }
+            </div>
+          </div>
+        }
       </div>
     }
-  </div>
-}
+  }
+</div>

@@ -14,5 +14,8 @@ public class Epic
     /// <summary>Unique within the owning team. Trimmed.</summary>
     public required string Name { get; set; }
 
+    /// <summary>Optional free-text description.</summary>
+    public string? Description { get; set; }
+
     public DateTime CreatedAt { get; set; }
 }

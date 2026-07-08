@@ -1,40 +1,82 @@
-<mat-toolbar color="primary">
-  <button mat-button routerLink="/teams">← Teams</button>
-  <span>Epics</span>
-</mat-toolbar>
-
-<div class="content">
-  <div class="header-row">
-    <h2>Epics</h2>
-    <button mat-raised-button color="primary" (click)="openCreate()">New epic</button>
+<div class="page">
+  <div class="page-head">
+    <div class="head-left">
+      <h1>Epics</h1>
+      <mat-form-field appearance="outline" class="team-select">
+        <mat-label>Team</mat-label>
+        <mat-select [value]="selectedTeamId()" (valueChange)="onTeamChange($event)">
+          @for (team of teams(); track team.id) {
+            <mat-option [value]="team.id">{{ team.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <button mat-raised-button color="primary" (click)="openCreate()" [disabled]="!selectedTeamId()">
+      + Create epic
+    </button>
   </div>
 
-  @if (loading()) {
-    <div class="state">
-      <mat-spinner diameter="40" />
-    </div>
-  } @else if (loadError()) {
-    <div class="state">
-      <p>Couldn't load epics.</p>
-      <button mat-stroked-button (click)="load()">Retry</button>
-    </div>
-  } @else if (epics().length === 0) {
-    <mat-card class="state">
-      <p>No epics yet. Create your first epic for this team.</p>
+  <div class="layout">
+    <mat-card class="table-card">
+      @if (loading()) {
+        <div class="state"><mat-spinner diameter="40" /></div>
+      } @else if (loadError()) {
+        <div class="state"><p>Couldn't load epics.</p></div>
+      } @else {
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th class="num">Tickets</th>
+              <th>Created</th>
+              <th class="actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (epic of epics(); track epic.id) {
+              <tr>
+                <td>
+                  <div class="name">{{ epic.name }}</div>
+                  <div class="desc">{{ epic.description || 'No description' }}</div>
+                </td>
+                <td class="num">{{ epic.ticketCount }}</td>
+                <td>{{ epic.createdAt | date: 'mediumDate' }}</td>
+                <td class="actions">
+                  <button mat-stroked-button (click)="openEdit(epic)">Edit</button>
+                  <button mat-icon-button (click)="confirmDelete(epic)" [disabled]="!canDelete(epic)"
+                          aria-label="Delete epic">✕</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="empty">No epics yet for this team.</td></tr>
+            }
+          </tbody>
+        </table>
+        <p class="hint">Delete is disabled while tickets reference the epic.</p>
+      }
     </mat-card>
-  } @else {
-    <mat-card>
-      <mat-list>
-        @for (epic of epics(); track epic.id) {
-          <mat-list-item>
-            <span matListItemTitle>{{ epic.name }}</span>
-            <span matListItemMeta class="row-actions">
-              <button mat-button (click)="openEdit(epic)">Edit</button>
-              <button mat-button color="warn" (click)="confirmDelete(epic)">Delete</button>
-            </span>
-          </mat-list-item>
-        }
-      </mat-list>
-    </mat-card>
-  }
+
+    @if (panelMode() !== 'closed') {
+      <mat-card class="edit-card">
+        <h3>{{ panelMode() === 'edit' ? 'Edit epic' : 'Create epic' }}</h3>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <mat-form-field appearance="outline">
+            <mat-label>Title</mat-label>
+            <input matInput formControlName="name" maxlength="100" />
+            @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+              <mat-error>Title is required.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Description (optional)</mat-label>
+            <textarea matInput formControlName="description" rows="4" maxlength="2000"></textarea>
+          </mat-form-field>
+          <div class="panel-actions">
+            <button mat-stroked-button type="button" (click)="cancelPanel()">Cancel</button>
+            <button mat-raised-button color="primary" type="submit" [disabled]="saving()">Save</button>
+          </div>
+        </form>
+      </mat-card>
+    }
+  </div>
 </div>

@@ -32,7 +32,15 @@ public class EpicsController : ControllerBase
         var epics = await _db.Epics
             .Where(e => e.TeamId == teamId)
             .OrderBy(e => e.Name)
-            .Select(e => EpicResponse.FromEntity(e))
+            .Select(e => new EpicResponse
+            {
+                Id = e.Id,
+                TeamId = e.TeamId,
+                Name = e.Name,
+                Description = e.Description,
+                CreatedAt = e.CreatedAt,
+                TicketCount = _db.Tickets.Count(t => t.EpicId == e.Id),
+            })
             .ToListAsync(ct);
         return Ok(epics);
     }
@@ -64,7 +72,14 @@ public class EpicsController : ControllerBase
             return Conflict(new { message = $"An epic named '{name}' already exists in this team." });
         }
 
-        var epic = new Epic { Id = Guid.NewGuid(), TeamId = teamId, Name = name, CreatedAt = DateTime.UtcNow };
+        var epic = new Epic
+        {
+            Id = Guid.NewGuid(),
+            TeamId = teamId,
+            Name = name,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            CreatedAt = DateTime.UtcNow,
+        };
         _db.Epics.Add(epic);
 
         try
@@ -105,6 +120,7 @@ public class EpicsController : ControllerBase
         }
 
         epic.Name = name;
+        epic.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         await _db.SaveChangesAsync(ct);
 
         return Ok(EpicResponse.FromEntity(epic));

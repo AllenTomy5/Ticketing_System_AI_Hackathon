@@ -12,40 +12,41 @@ export const routes: Routes = [
   },
   {
     path: 'verify-email',
-    loadComponent: () => import('./auth/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
-  },
-  {
-    path: 'teams',
-    canActivate: [authGuard],
-    loadComponent: () => import('./teams/teams-list/teams-list').then((m) => m.TeamsListComponent),
-  },
-  {
-    path: 'teams/:teamId/epics',
-    canActivate: [authGuard],
-    loadComponent: () => import('./epics/epics-list/epics-list').then((m) => m.EpicsListComponent),
-  },
-  {
-    path: 'teams/:teamId/board',
-    canActivate: [authGuard],
-    loadComponent: () => import('./board/board').then((m) => m.BoardComponent),
-  },
-  {
-    path: 'teams/:teamId/tickets',
-    canActivate: [authGuard],
     loadComponent: () =>
-      import('./tickets/tickets-list/tickets-list').then((m) => m.TicketsListComponent),
+      import('./auth/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
   },
   {
-    path: 'teams/:teamId/tickets/new',
+    path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
+    loadComponent: () => import('./layout/layout').then((m) => m.LayoutComponent),
+    children: [
+      {
+        path: 'board',
+        loadComponent: () => import('./board/board').then((m) => m.BoardComponent),
+      },
+      {
+        path: 'teams',
+        loadComponent: () =>
+          import('./teams/teams-list/teams-list').then((m) => m.TeamsListComponent),
+      },
+      {
+        path: 'epics',
+        loadComponent: () =>
+          import('./epics/epics-list/epics-list').then((m) => m.EpicsListComponent),
+      },
+      {
+        path: 'tickets/new',
+        loadComponent: () =>
+          import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
+      },
+      {
+        path: 'tickets/:ticketId',
+        loadComponent: () =>
+          import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
+      },
+      { path: '', pathMatch: 'full', redirectTo: 'board' },
+    ],
   },
-  {
-    path: 'teams/:teamId/tickets/:ticketId',
-    canActivate: [authGuard],
-    loadComponent: () => import('./tickets/ticket-form/ticket-form').then((m) => m.TicketFormComponent),
-  },
-  { path: '', pathMatch: 'full', redirectTo: 'teams' },
   {
     path: '**',
     loadComponent: () => import('./shared/not-found/not-found').then((m) => m.NotFoundComponent),
