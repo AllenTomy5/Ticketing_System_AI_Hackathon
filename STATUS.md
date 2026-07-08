@@ -11,7 +11,7 @@
 - **Last updated:** 2026-07-08 (wireframe UI redesign deployed)
 - **Current module:** — (build plan complete; post-plan UI redesign done)
 - **Overall progress:** 18 / 18 modules complete + wireframe UI redesign
-- **Last commit:** *(pending — commit the redesign after this update)*
+- **Last commit:** `32bf521` — feat(ui): wireframe redesign — global nav, tables, two-panel ticket
 
 ---
 
