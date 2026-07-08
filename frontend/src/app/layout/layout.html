@@ -1,16 +1,27 @@
 <header class="topnav">
-  <div class="brand">TICKET TRACKER</div>
+  <a class="brand" routerLink="/board" aria-label="Ticket Tracker — go to board">
+    <span class="mark" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0.5" y="0.5" width="3.4" height="13" rx="1.2" fill="currentColor" opacity="0.9" />
+        <rect x="5.3" y="0.5" width="3.4" height="9" rx="1.2" fill="currentColor" opacity="0.65" />
+        <rect x="10.1" y="0.5" width="3.4" height="6" rx="1.2" fill="currentColor" opacity="0.4" />
+      </svg>
+    </span>
+    <span class="brand-name">Ticket Tracker</span>
+  </a>
 
-  <nav class="tabs">
+  <nav class="tabs" aria-label="Primary">
     <a routerLink="/board" routerLinkActive="active">Board</a>
     <a routerLink="/teams" routerLinkActive="active">Teams</a>
     <a routerLink="/epics" routerLinkActive="active">Epics</a>
   </nav>
 
-  <button mat-button class="user-menu" [matMenuTriggerFor]="menu">
-    {{ user()?.email ?? 'Account' }} ▾
+  <button mat-button class="user-menu" [matMenuTriggerFor]="menu" aria-label="Account menu">
+    <span class="avatar" aria-hidden="true">{{ userInitial() }}</span>
+    <span class="user-email">{{ user()?.email ?? 'Account' }}</span>
+    <span class="chevron" aria-hidden="true">▾</span>
   </button>
-  <mat-menu #menu="matMenu">
+  <mat-menu #menu="matMenu" xPosition="before">
     <button mat-menu-item (click)="logout()">Sign out</button>
   </mat-menu>
 </header>

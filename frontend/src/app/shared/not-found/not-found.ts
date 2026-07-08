@@ -9,9 +9,13 @@ import { MatCardModule } from '@angular/material/card';
   template: `
     <div class="nf-page">
       <mat-card class="nf-card">
-        <h1>404</h1>
-        <p>That page doesn't exist.</p>
-        <a mat-raised-button color="primary" routerLink="/teams">Back to teams</a>
+        <h1 aria-hidden="true">404</h1>
+        <p class="headline">Page not found</p>
+        <p class="detail">The page you're looking for doesn't exist or was moved.</p>
+        <div class="actions">
+          <a mat-stroked-button routerLink="/teams">Teams</a>
+          <a mat-flat-button color="primary" routerLink="/board">Back to board</a>
+        </div>
       </mat-card>
     </div>
   `,
@@ -21,23 +25,37 @@ import { MatCardModule } from '@angular/material/card';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1rem;
+      padding: 1.5rem;
     }
     .nf-card {
       text-align: center;
-      padding: 2rem 3rem;
+      padding: 2.5rem 3.5rem;
+      animation: app-rise 0.35s var(--app-ease);
     }
     h1 {
       margin: 0;
-      font-size: 3.5rem;
-      background: linear-gradient(90deg, #60a5fa 0%, #c084fc 100%);
+      font-size: 4rem;
+      font-weight: 800;
+      line-height: 1;
+      background: var(--app-gradient);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
-    p {
-      margin: 0.5rem 0 1.5rem;
-      color: var(--mat-sys-on-surface-variant);
+    .headline {
+      margin: 0.75rem 0 0.25rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .detail {
+      margin: 0 0 1.5rem;
+      color: var(--app-text-muted);
+      font-size: 0.9rem;
+    }
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
     }
   `,
 })

@@ -1,29 +1,42 @@
 <div class="auth-page">
+  <div class="auth-brand" aria-hidden="true">
+    <span class="mark">▦</span>
+    <span>TICKET TRACKER</span>
+  </div>
+
   <mat-card class="auth-card">
     @if (status() === 'verifying') {
       <mat-progress-bar mode="indeterminate" />
     }
     <mat-card-header>
       <mat-card-title>Email verification</mat-card-title>
-      <mat-card-subtitle>Ticketing System</mat-card-subtitle>
+      <mat-card-subtitle>Ticket Tracker</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       @switch (status()) {
         @case ('verifying') {
-          <p>Verifying your email…</p>
+          <p class="pending">Verifying your email…</p>
         }
         @case ('success') {
-          <p class="ok">✓ Your email is verified. You can now sign in.</p>
-          <div class="actions">
-            <a mat-raised-button color="primary" routerLink="/login">Go to sign in</a>
+          <div class="result" role="status">
+            <div class="glyph ok" aria-hidden="true">✓</div>
+            <p class="headline">Email verified</p>
+            <p class="detail">Your account is ready to use.</p>
+            <div class="actions">
+              <a mat-flat-button color="primary" routerLink="/login">Continue to sign in</a>
+            </div>
           </div>
         }
         @case ('error') {
-          <p class="bad">This verification link is invalid or has expired.</p>
-          <div class="actions">
-            <a mat-stroked-button routerLink="/register">Register again</a>
-            <a mat-raised-button color="primary" routerLink="/login">Go to sign in</a>
+          <div class="result" role="alert">
+            <div class="glyph bad" aria-hidden="true">✕</div>
+            <p class="headline">Link expired or invalid</p>
+            <p class="detail">Request a new verification email and try again.</p>
+            <div class="actions">
+              <a mat-stroked-button routerLink="/register">Register again</a>
+              <a mat-flat-button color="primary" routerLink="/login">Go to sign in</a>
+            </div>
           </div>
         }
       }

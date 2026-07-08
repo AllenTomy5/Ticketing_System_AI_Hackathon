@@ -1,24 +1,39 @@
 <div class="page">
   <div class="head">
-    <a class="back" routerLink="/board">← Back to board</a>
+    <a class="back" routerLink="/board">
+      <span aria-hidden="true">←</span> Back to board
+    </a>
     <span class="spacer"></span>
     @if (isEdit) {
       <button mat-stroked-button color="warn" (click)="confirmDelete()">Delete</button>
     }
-    <button mat-raised-button color="primary" (click)="save()" [disabled]="saving()">
+    <button mat-flat-button color="primary" (click)="save()" [disabled]="saving()">
       {{ isEdit ? 'Save' : 'Create' }}
     </button>
   </div>
 
   @if (isEdit) {
     <p class="meta">
-      Created {{ createdAt() | date: 'medium' }} · Modified {{ modifiedAt() | date: 'medium' }}
+      <span>Created {{ createdAt() | date: 'medium' }}</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Modified {{ modifiedAt() | date: 'medium' }}</span>
     </p>
   }
   <h1 class="ticket-heading">{{ isEdit ? (form.controls.title.value || 'Ticket') : 'New ticket' }}</h1>
 
   @if (loading()) {
-    <mat-progress-bar mode="indeterminate" />
+    <div class="two-col" aria-hidden="true">
+      <div class="form-skeleton">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-field"></div>
+        <div class="skeleton sk-field"></div>
+        <div class="skeleton sk-body"></div>
+      </div>
+      <div class="comments-skeleton">
+        <div class="skeleton sk-field"></div>
+        <div class="skeleton sk-field"></div>
+      </div>
+    </div>
   } @else {
     <div class="two-col">
       <mat-card class="form-card">
@@ -68,7 +83,7 @@
 
           <mat-form-field appearance="outline">
             <mat-label>Body</mat-label>
-            <textarea matInput formControlName="description" rows="6" maxlength="4000"></textarea>
+            <textarea matInput formControlName="description" rows="8" maxlength="4000"></textarea>
           </mat-form-field>
         </form>
       </mat-card>
@@ -77,31 +92,39 @@
         <mat-card class="comments-card">
           <div class="comments-head">
             <h3>Comments</h3>
-            <span class="count">{{ comments().length }}</span>
+            <span class="count-pill">{{ comments().length }}</span>
           </div>
 
           @if (comments().length === 0) {
-            <p class="empty">No comments yet.</p>
+            <p class="empty">No comments yet. Start the discussion below.</p>
           } @else {
-            <mat-list>
+            <ul class="comment-list">
               @for (c of comments(); track c.id) {
-                <mat-list-item lines="3">
-                  <span matListItemTitle>{{ c.authorEmail }}</span>
-                  <span matListItemLine class="timestamp">{{ c.createdAt | date: 'short' }}</span>
-                  <span matListItemLine class="body">{{ c.body }}</span>
-                </mat-list-item>
+                <li class="comment">
+                  <span class="avatar" aria-hidden="true">{{ c.authorEmail.charAt(0) }}</span>
+                  <div class="comment-body">
+                    <div class="comment-meta">
+                      <span class="author">{{ c.authorEmail }}</span>
+                      <span class="time" [title]="c.createdAt | date: 'medium'">
+                        {{ c.createdAt | timeAgo }}
+                      </span>
+                    </div>
+                    <p class="text">{{ c.body }}</p>
+                  </div>
+                </li>
               }
-            </mat-list>
+            </ul>
           }
 
           <form [formGroup]="commentForm" (ngSubmit)="addComment()" class="add-comment">
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Add comment</mat-label>
               <textarea matInput formControlName="body" rows="3" maxlength="4000"
                         placeholder="Write a comment…"></textarea>
             </mat-form-field>
             <div class="comment-actions">
-              <button mat-raised-button color="primary" type="submit" [disabled]="commentSubmitting()">
+              <button mat-flat-button color="primary" type="submit"
+                      [disabled]="commentSubmitting() || commentForm.invalid">
                 Post comment
               </button>
             </div>

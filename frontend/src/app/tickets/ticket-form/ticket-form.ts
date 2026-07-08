@@ -8,8 +8,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatListModule } from '@angular/material/list';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TeamsService } from '../../teams/services/teams.service';
@@ -31,6 +29,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../../shared/confirm-dialog/confirm-dialog';
+import { TimeAgoPipe } from '../../shared/pipes/time-ago.pipe';
 
 @Component({
   selector: 'app-ticket-form',
@@ -43,9 +42,8 @@ import {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
-    MatProgressBarModule,
-    MatListModule,
     MatDialogModule,
+    TimeAgoPipe,
   ],
   templateUrl: './ticket-form.html',
   styleUrl: './ticket-form.scss',
