@@ -11,7 +11,7 @@
 - **Last updated:** 2026-07-08 (UI modernization / design-system pass)
 - **Current module:** — (build plan complete; post-plan UI redesign + modernization done)
 - **Overall progress:** 18 / 18 modules complete + wireframe UI redesign + UI modernization
-- **Last commit:** `32bf521` — feat(ui): wireframe redesign — global nav, tables, two-panel ticket *(UI modernization commit pending — record hash after commit)*
+- **Last commit:** `40a99ae` — feat(ui): design-token system + premium dark theme modernization
 
 ---
 
